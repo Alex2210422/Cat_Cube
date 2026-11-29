@@ -22,12 +22,19 @@ jobs:
           git config --global --add safe.directory '*'
           export CUBE_VERSION="1.0.${{ github.run_number }}"
           . $IDF_PATH/export.sh
-          idf.py build
+          # при ошибке показать сразу все ошибки компиляции
+          idf.py build || { ninja -C build -k 0 2>&1 | grep -E -B2 -A6 'error:' | head -300; exit 1; }
           mkdir -p out
           cp build/cat_cube.bin out/cat_cube.bin
           # Полный образ для первой прошивки через USB (записывать с адреса 0x0)
           cd build && python -m esptool --chip esp32s3 merge_bin -o ../out/cat_cube_full.bin @flash_args && cd ..
           ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependencies-lock
+          path: dependencies.lock
 
       - uses: actions/upload-artifact@v4
         with:

@@ -17,7 +17,7 @@ idf_component_register(
     REQUIRES
         esp_wifi esp_netif esp_event nvs_flash esp_http_server app_update
         esp_timer fatfs vfs wear_levelling esp_driver_gpio esp_driver_i2c
-        lwip json esp_app_format esp_partition
+        lwip json esp_app_format esp_partition XPowersLib
 )
 
 # lvgl.h подключается напрямую (нужно для файлов шрифтов)

@@ -451,7 +451,7 @@ function isViewable(n) { return /^(jpe?g|png|gif|webp)$/.test(extOf(n)); }
 function badge(it, full) {
   if (it.d) return '<div class="badge" style="background:#f5b301">' + ico("folder") + "</div>";
   var ty = typeOf(it.n), col = ty ? ty.col : "#64748b", lbl = ty ? ty.lbl : (extOf(it.n).slice(0, 4).toUpperCase() || "FILE");
-  var img = isViewable(it.n) && it.s < 700 * 1024 ? '<img loading="lazy" alt="" src="' + api.fileUrl(full, false) + '">' : "";
+  var img = isViewable(it.n) && it.s < 700 * 1024 ? '<img loading="lazy" alt="" onerror="this.remove()" src="' + api.fileUrl(full, false) + '">' : "";
   return '<div class="badge" style="background:' + col + '">' + esc(lbl) + img + "</div>";
 }
 
@@ -566,6 +566,24 @@ function sheet(title, items) {
   });
   bg.classList.add("show");
 }
+// Свой диалог вместо prompt/confirm (выглядит одинаково на всех телефонах)
+function dialog(text, withInput, value, danger) {
+  return new Promise(function (res) {
+    var s = $("sheet"), bg = $("sheetBg");
+    s.innerHTML = '<div class="title">' + esc(text) + "</div>" +
+      (withInput ? '<div class="stack" style="padding:4px 2px 0"><input class="field" id="dlgIn"></div>' : "") +
+      '<div class="stack" style="padding:4px 2px"><button class="btn wide' + (danger ? " danger" : "") + '" id="dlgOk" style="justify-content:center">' +
+      esc(danger ? t("del") : "OK") + '</button><button class="cancel" id="dlgNo">' + esc(t("cancel")) + "</button></div>";
+    var inp = $("dlgIn");
+    if (inp) { inp.value = value || ""; setTimeout(function () { inp.focus(); inp.select(); }, 50); inp.onkeydown = function (e) { if (e.key === "Enter") $("dlgOk").click(); }; }
+    bg.classList.add("show");
+    $("dlgOk").onclick = function () { bg.classList.remove("show"); res(inp ? inp.value.trim() : true); };
+    $("dlgNo").onclick = function () { bg.classList.remove("show"); res(null); };
+  });
+}
+window.addEventListener("unhandledrejection", function (e) { if (e.reason === 0) e.preventDefault(); });
+function ask(text, value) { return dialog(text, true, value); }
+function sure(text, danger) { return dialog(text, false, "", danger).then(function (ok) { if (!ok) throw 0; }); }
 $("sheetBg").onclick = function (e) { if (e.target === this) this.classList.remove("show"); };
 $("viewX").onclick = $("viewer").onclick = function () { $("viewer").classList.remove("show"); $("viewImg").src = ""; };
 
@@ -769,18 +787,18 @@ function menu(p) {
   if (!it.d) acts.push({ label: t("open"), icon: "eye", fn: function () { openFile(p, name); } },
                       { label: t("download"), icon: "down", fn: function () { download(p, name); } });
   acts.push({ label: t("rename"), icon: "pen", fn: function () {
-      var nn = prompt(t("newName"), name); if (!nn || nn === name) return;
-      api.ren(p, nn).then(function () { toast(t("renamed")); loadDir(); }).catch(function (e) { toast(t("error", e.message)); });
+      ask(t("newName"), name).then(function (nn) { if (!nn || nn === name) return;
+      api.ren(p, nn).then(function () { toast(t("renamed")); loadDir(); }).catch(function (e) { toast(t("error", e.message)); }); });
     } },
     { label: t("del"), icon: "trash", cls: "danger", fn: function () {
-      if (!confirm(t("confirmDel", name))) return;
-      api.del(p).then(function () { toast(t("deleted")); loadDir(); poll(); }).catch(function (e) { toast(t("error", e.message)); });
+      sure(t("confirmDel", name), true).then(function () {
+      api.del(p).then(function () { toast(t("deleted")); loadDir(); poll(); }).catch(function (e) { toast(t("error", e.message)); }); });
     } });
   sheet(name, acts);
 }
 $("mkdirBtn").onclick = function () {
-  var n = prompt(t("newDir")); if (!n) return;
-  api.mkdir(cwd, n.trim()).then(function () { toast(t("created")); loadDir(); }).catch(function (e) { toast(t("error", e.message)); });
+  ask(t("newDir"), "").then(function (n) { if (!n) return;
+  api.mkdir(cwd, n.trim()).then(function () { toast(t("created")); loadDir(); }).catch(function (e) { toast(t("error", e.message)); }); });
 };
 $("upHereBtn").onclick = function () { $("hereIn").click(); };
 $("hereIn").onchange = function () { addFiles(this.files, cwd); this.value = ""; };
@@ -805,10 +823,10 @@ $("selDl").onclick = function () {
   ps.forEach(function (p, i) { setTimeout(function () { download(p, p.split("/").pop()); }, i * 900); });
 };
 $("selDel").onclick = function () {
-  var ps = Object.keys(sel); if (!ps.length || !confirm(t("confirmDelN", ps.length))) return;
-  ps.reduce(function (pr, p) { return pr.then(function () { return api.del(p); }); }, Promise.resolve())
+  var ps = Object.keys(sel); if (!ps.length) return;
+  sure(t("confirmDelN", ps.length), true).then(function () { ps.reduce(function (pr, p) { return pr.then(function () { return api.del(p); }); }, Promise.resolve())
     .then(function () { toast(t("deleted")); }).catch(function (e) { toast(t("error", e.message)); })
-    .then(function () { endSelect(); loadDir(); poll(); });
+    .then(function () { endSelect(); loadDir(); poll(); }); });
 };
 
 /* ---------- настройки ---------- */
@@ -848,17 +866,18 @@ $("joinBtn").onclick = function () {
   api.join(s, p).then(function () { toast(t("joining", s)); $("joinBox").classList.add("hidden"); setTimeout(poll, 4000); })
     .catch(function (e) { toast(t("error", e.message)); });
 };
-$("forgetBtn").onclick = function () { if (confirm(t("confirmForget"))) api.forget().then(poll).catch(function (e) { toast(t("error", e.message)); }); };
-$("rebootBtn").onclick = function () { if (confirm(t("confirmReboot"))) api.reboot().then(function () { toast(t("rebooting")); }); };
+$("forgetBtn").onclick = function () { sure(t("confirmForget"), true).then(function () { api.forget().then(poll).catch(function (e) { toast(t("error", e.message)); }); }); };
+$("rebootBtn").onclick = function () { sure(t("confirmReboot")).then(function () { api.reboot().then(function () { toast(t("rebooting")); }); }); };
 $("otaBtn").onclick = function () { $("otaIn").click(); };
 $("otaIn").onchange = function () {
   var f = this.files[0]; this.value = "";
-  if (!f || !confirm(t("fwConfirm", f.name))) return;
+  if (!f) return;
+  sure(t("fwConfirm", f.name)).then(function () {
   var bar = $("otaBar"), note = $("otaNote"), btn = $("otaBtn");
   bar.classList.remove("hidden"); btn.disabled = true;
   api.ota(f, function (p) { bar.firstChild.style.width = Math.round(p * 100) + "%"; note.textContent = t("fwUp", Math.round(p * 100)); })
     .promise.then(function () { note.textContent = t("fwDone"); setTimeout(function () { location.reload(); }, 15000); })
-    .catch(function (e) { note.textContent = t("error", e.message); btn.disabled = false; bar.classList.add("hidden"); });
+    .catch(function (e) { note.textContent = t("error", e.message); btn.disabled = false; bar.classList.add("hidden"); }); });
 };
 
 /* ---------- старт ---------- */
