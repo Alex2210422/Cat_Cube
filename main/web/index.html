@@ -166,11 +166,100 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
 .viewer.show { display: flex; }
 .viewer img { max-width: 100%; max-height: 100%; }
 .viewer button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 22px; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; }
+
+/* панель кота */
+.logo.cat { border: 0; cursor: pointer; }
+.logo.cat svg { width: 25px; height: 25px; }
+.cp { display: grid; gap: 14px; }
+.cp-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 12px; min-width: 0; box-shadow: var(--shadow); }
+.cp-h { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cp-h small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.cp-note { background: var(--accent-soft); color: var(--accent); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.cp-stage { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--card2); border-radius: 8px; padding: 2px 8px; text-transform: none; letter-spacing: 0; flex: none; }
+.cp-cube { display: grid; place-items: center; padding: 4px 0; }
+.cp-scr { width: min(100%, 300px); aspect-ratio: 1; background: #000; color: #f2f2f2; border-radius: 26px; border: 10px solid #2a2f37; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px; position: relative; font-variant-numeric: tabular-nums; text-align: center; overflow: hidden; }
+.cp-scr .st { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #8a8f98; white-space: nowrap; }
+.cp-scr .st span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.cp-scr .cl { font-size: 64px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+.cp-scr .ip { font-size: 30px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.cp-scr .cs { font-size: 13px; color: #8a8f98; }
+.cp-scr .cw { font-size: 15px; color: #4f8cff; margin-top: 6px; }
+.cp-scr .cn { position: absolute; bottom: 14px; left: 14px; right: 14px; font-size: 12px; color: #3fb950; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-scr .cn.gray { color: #8a8f98; }
+.cp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cp-btnl { height: 44px; border-radius: 12px; border: 1px dashed var(--line); background: transparent; color: var(--accent); font-weight: 600; }
+.cp-btnp { height: 44px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.cp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cp-tile { background: var(--card2); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.cp-tile span { font-size: 13px; color: var(--muted); }
+.cp-tile b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-tile b i { font-style: normal; font-size: 14px; font-weight: 500; color: var(--muted); }
+.cp-presence { display: flex; align-items: center; gap: 10px; background: var(--green-soft); color: var(--green); border-radius: 14px; padding: 10px 14px; font-weight: 600; font-size: 15px; }
+.cp-presence i { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex: none; }
+.cp-presence.no { background: var(--card2); color: var(--muted); }
+.cp-presence.no i { background: var(--muted); }
+details.cp-card { padding: 0; gap: 0; }
+details.cp-card > summary { list-style: none; cursor: pointer; padding: 15px 16px; display: flex; align-items: center; gap: 12px; }
+details.cp-card > summary::-webkit-details-marker { display: none; }
+summary .ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); font-size: 18px; }
+summary .ic svg { width: 24px; height: 24px; }
+summary .tt { flex: 1; min-width: 0; font-weight: 700; font-size: 17px; }
+summary .tt small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+summary .chev { color: var(--muted); transition: transform .2s; font-size: 18px; }
+details[open] > summary .chev { transform: rotate(90deg); }
+details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
+.cp-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cp-clock { background: var(--card2); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.cp-clock span { font-size: 13px; color: var(--muted); }
+.cp-clock b { display: block; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.5px; line-height: 1.15; }
+.cp-clock small { color: var(--muted); font-size: 13px; }
+.cp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.cp-row > span:first-child { min-width: 0; }
+.cp-row small { display: block; color: var(--muted); font-size: 13px; }
+.cp-step { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.cp-step button { width: 40px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 18px; font-weight: 600; }
+.cp-step b { min-width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
+.cp-sub { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 4px 0 -4px; font-weight: 700; }
+.cp-rem { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cp-rem:last-child { border-bottom: 0; }
+.cp-rem .t { font-size: 26px; font-variant-numeric: tabular-nums; flex: none; min-width: 78px; }
+.cp-rem .tx { flex: 1; min-width: 0; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.cp-rem .tx small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.cp-rem.off .t, .cp-rem.off .tx { opacity: .45; }
+.cp-add { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; }
+.cp-add .field { height: 42px; }
+.cp-add select, .cp-add .full { grid-column: 1 / -1; }
+.cp-sw { width: 50px; height: 30px; border-radius: 15px; background: var(--line); position: relative; flex: none; }
+.cp-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
+.cp-sw.on { background: var(--green); }
+.cp-sw.on::after { left: 23px; }
+.cp-baro { background: var(--card2); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
+.cp-baro .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; flex-wrap: wrap; }
+.cp-baro .top b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.cp-baro svg { width: 100%; height: 70px; display: block; }
+.cp-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.cp-up { color: var(--green); font-weight: 600; }
+.cp-down { color: var(--red); font-weight: 600; }
+.cp-heel { display: flex; align-items: center; gap: 16px; background: var(--card2); border-radius: 14px; padding: 12px 14px; }
+.cp-heel svg { width: 92px; height: 56px; flex: none; }
+.cp-heel b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.cp-heel small { display: block; color: var(--muted); font-size: 13px; }
+.cp-colors { display: flex; gap: 10px; flex-wrap: wrap; }
+.cp-colors button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
+.cp-colors button.sel { box-shadow: 0 0 0 2px var(--accent); }
+.cp input[type=range] { width: 100%; accent-color: var(--accent); }
+.cp-off { opacity: .5; }
+.cp-off button, .cp-off input, .cp-off select { pointer-events: none; }
+.cp .kv span:last-child { font-variant-numeric: tabular-nums; }
+.cp .hint { margin: 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 420px) { .cp-tile { padding: 10px; } .cp-tile span { font-size: 12px; } .cp-tile b { font-size: 19px; } .cp-clock b { font-size: 30px; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></symbol>
+  <symbol id="i-cat" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3.5 3.2 8.3 7a10 10 0 0 1 7.4 0l4.8-3.8V11c.7 1.2 1 2.4 1 3.6 0 4-4.3 6.8-9.5 6.8S2.5 18.6 2.5 14.6c0-1.2.3-2.4 1-3.6zM8.7 12a1.4 1.7 0 1 0 0 3.4 1.4 1.7 0 1 0 0-3.4zm6.6 0a1.4 1.7 0 1 0 0 3.4 1.4 1.7 0 1 0 0-3.4zM12 16.6l-1 1h2z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2.5h6.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
@@ -199,7 +288,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
   <!-- ГЛАВНАЯ -->
   <section id="home" class="hidden">
     <header>
-      <h1><span class="logo"><svg class="i"><use href="#i-cube"/></svg></span>Cat Cube</h1>
+      <h1><button class="logo cat" id="catBtn" aria-label="cube panel"><svg viewBox="0 0 24 24"><use href="#i-cat"/></svg></button>Cat Cube</h1>
       <button class="chip" id="themeBtn" aria-label="theme"><svg class="i"><use id="themeIco" href="#i-moon"/></svg></button>
       <button class="chip" id="langBtn">RU</button>
       <button class="chip" id="setBtn" aria-label="settings"><svg class="i"><use href="#i-gear"/></svg></button>
@@ -223,6 +312,115 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
         <div class="rt"><span id="storName"></span><span id="storFree"></span></div>
         <div class="meter"><i id="storBar"></i></div>
       </div>
+      <div class="credit">by Oleksandr Shytikov · Hello from Moldova 🇲🇩</div>
+    </div>
+  </section>
+
+  <!-- ПАНЕЛЬ КОТА -->
+  <section id="cat" class="hidden">
+    <header>
+      <button class="back" data-home aria-label="back"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1 data-t="cTitle"></h1>
+    </header>
+    <div class="cp">
+      <div class="cp-note hidden" id="cpNote" data-t="cNotYet"></div>
+
+      <section class="cp-card">
+        <h2 class="cp-h"><span data-t="cScreen"></span><small id="cpAgo"></small></h2>
+        <div class="cp-cube"><div class="cp-scr" id="cpScr"></div></div>
+        <div class="cp-two" data-need><button class="cp-btnl" id="cpPrev" data-t="cPrev"></button><button class="cp-btnl" id="cpNext" data-t="cNext"></button></div>
+      </section>
+
+      <section class="cp-card">
+        <h2 class="cp-h"><span data-t="cSummary"></span></h2>
+        <div class="cp-tiles">
+          <div class="cp-tile"><span data-t="cTemp"></span><b id="cpT">—</b></div>
+          <div class="cp-tile"><span data-t="cHum"></span><b id="cpH">—</b></div>
+          <div class="cp-tile"><span data-t="cPres"></span><b id="cpP">—</b></div>
+          <div class="cp-tile"><span data-t="cLight"></span><b id="cpL">—</b></div>
+          <div class="cp-tile"><span data-t="cHeel"></span><b id="cpK">—</b></div>
+          <div class="cp-tile"><span data-t="battery"></span><b id="cpB">—</b></div>
+        </div>
+        <div class="cp-presence hidden" id="cpRadar"><i></i><span></span></div>
+      </section>
+
+      <details class="cp-card" open>
+        <summary><span class="ic">⏰</span><span class="tt"><span data-t="cClocks"></span><small id="cpClkSum"></small></span><span class="chev">›</span></summary>
+        <div class="body">
+          <div class="cp-clocks">
+            <div class="cp-clock"><span>UTC</span><b id="cpUtc">--:--</b><small id="cpDate"></small></div>
+            <div class="cp-clock"><span data-t="cShip"></span><b id="cpShip">--:--</b><small id="cpZoneL"></small></div>
+          </div>
+          <div data-need class="cp-row"><span><span data-t="cZone"></span><small data-t="cZoneSub"></small></span>
+            <span class="cp-step"><button id="cpZm" aria-label="-1">−</button><b id="cpZone"></b><button id="cpZp" aria-label="+1">+</button></span></div>
+          <div class="cp-sub" data-t="cRems"></div>
+          <div data-need><div id="cpRems"></div></div>
+          <div class="cp-add hidden" id="cpAdd">
+            <input class="field" id="cpATime" type="time" value="12:00" aria-label="time">
+            <input class="field" id="cpAText" maxlength="60">
+            <select class="field" id="cpARep"><option value="day" data-t="rDay"></option><option value="once" data-t="rOnce"></option><option value="wd" data-t="rWd"></option></select>
+            <button class="cp-btnp full" id="cpASave" data-t="cSave"></button>
+          </div>
+          <div data-need style="display:grid"><button class="cp-btnl" id="cpAOpen" data-t="cAdd"></button></div>
+          <div data-need class="cp-row"><span><span data-t="cHow"></span><small data-t="cHowSub"></small></span>
+            <span class="cp-step"><button id="cpSm" aria-label="-">−</button><b id="cpSnz"></b><button id="cpSp" aria-label="+">+</button></span></div>
+        </div>
+      </details>
+
+      <details class="cp-card">
+        <summary><span class="ic">🌡</span><span class="tt"><span data-t="cSensors"></span><small data-t="cSensorsSub"></small></span><span class="chev">›</span></summary>
+        <div class="body" data-need>
+          <div class="cp-baro">
+            <div class="top"><span data-t="cPresL"></span><span><b id="cpPv">—</b> <span id="cpPt"></span></span></div>
+            <svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-label="barograph">
+              <line x1="0" y1="17.5" x2="300" y2="17.5" stroke="var(--line)"/><line x1="0" y1="35" x2="300" y2="35" stroke="var(--line)"/><line x1="0" y1="52.5" x2="300" y2="52.5" stroke="var(--line)"/>
+              <path id="cpBaroA" d="" fill="var(--accent-soft)"/><path id="cpBaroL" d="" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="cp-axis"><span data-t="c24"></span><span data-t="c12"></span><span data-t="cNow"></span></div>
+          </div>
+          <div class="cp-heel">
+            <svg viewBox="0 0 92 56" aria-label="heel"><g id="cpShipG"><path d="M10 26 H82 L72 44 H20 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><rect x="38" y="14" width="16" height="12" rx="2" fill="var(--accent)"/></g><line x1="0" y1="40" x2="92" y2="40" stroke="var(--muted)" stroke-dasharray="3 3"/></svg>
+            <span><b id="cpHeelT">—</b><small id="cpRoll"></small></span>
+          </div>
+          <div>
+            <div class="kv"><span data-t="cTH"></span><span id="cpKvTH">—</span></div>
+            <div class="kv"><span data-t="cLight"></span><span id="cpKvL">—</span></div>
+            <div class="kv"><span data-t="cRadar"></span><span id="cpKvR">—</span></div>
+            <div class="kv"><span>GPS</span><span id="cpKvG">—</span></div>
+          </div>
+          <div class="cp-sub" data-t="cEnabled"></div>
+          <div class="cp-row"><span><span data-t="cRadar"></span><small data-t="cRadarSub"></small></span><button class="cp-sw" data-k="s.radar.on" aria-label="radar"></button></div>
+          <div class="cp-row"><span>GPS<small data-t="cGpsSub"></small></span><button class="cp-sw" data-k="s.gps.on" aria-label="gps"></button></div>
+        </div>
+      </details>
+
+      <details class="cp-card">
+        <summary><span class="ic">💡</span><span class="tt"><span data-t="cLed"></span><small data-t="cLedSub"></small></span><span class="chev">›</span></summary>
+        <div class="body" data-need>
+          <div><div style="margin-bottom:8px" data-t="cRing"></div><div class="cp-colors" id="cpColors"></div></div>
+          <div class="cp-row"><span data-t="cFlash"></span><button class="cp-sw" data-k="led.flash" aria-label="flash"></button></div>
+          <div class="cp-row"><span><span data-t="cNightL"></span><small data-t="cNightLSub"></small></span><button class="cp-sw" data-k="led.night" aria-label="night light"></button></div>
+          <div class="cp-two"><button class="cp-btnl" data-cmd="ring" data-t="cTestRing"></button><button class="cp-btnl" data-cmd="vibro" data-t="cTestVibro"></button></div>
+        </div>
+      </details>
+
+      <details class="cp-card">
+        <summary><span class="ic">🔆</span><span class="tt"><span data-t="cScrSet"></span><small id="cpScrSum"></small></span><span class="chev">›</span></summary>
+        <div class="body" data-need>
+          <div class="cp-row"><span><span data-t="cAuto"></span><small data-t="cAutoSub"></small></span><button class="cp-sw" data-k="scr.auto" aria-label="auto"></button></div>
+          <div class="cp-row"><span data-t="cBright"></span><b id="cpBrV"></b></div>
+          <input type="range" id="cpBr" min="5" max="100" step="5" value="70" aria-label="brightness">
+          <div class="cp-row"><span><span data-t="cDim"></span><small data-t="cDimSub"></small></span>
+            <span class="cp-step"><button id="cpDm" aria-label="-">−</button><b id="cpDim"></b><button id="cpDp" aria-label="+">+</button></span></div>
+          <div class="cp-row"><span><span data-t="cNight"></span><small data-t="cNightSub"></small></span><button class="cp-sw" data-k="scr.night" aria-label="night"></button></div>
+          <div class="cp-row"><span><span data-t="cRadarOff"></span><small data-t="cRadarOffSub"></small></span><button class="cp-sw" data-k="scr.radarOff" aria-label="radar off"></button></div>
+        </div>
+      </details>
+
+      <details class="cp-card">
+        <summary><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-cat"/></svg></span><span class="tt"><span data-t="cMascot"></span><small data-t="cMascotSub"></small></span><span class="cp-stage" data-t="cLater"></span><span class="chev">›</span></summary>
+        <div class="body"><p class="hint" data-t="cMascotTxt"></p></div>
+      </details>
       <div class="credit">by Oleksandr Shytikov · Hello from Moldova 🇲🇩</div>
     </div>
   </section>
@@ -363,6 +561,30 @@ var T = {
     device: "Устройство", battery: "Батарея", storage: "Хранилище", uptime: "Работает", reboot: "Перезагрузить кубик",
     confirmReboot: "Перезагрузить кубик?", rebooting: "Перезагрузка…", noBatt: "нет (питание от USB)", charging: "заряжается",
     days: "д", hours: "ч", mins: "мин",
+    cTitle: "Мой кубик", cOpen: "Панель кубика",
+    cNotYet: "На кубике пока первая прошивка: адрес, файлы и Wi-Fi. Часы, напоминания, датчики и подсветка появятся в следующих обновлениях, и тогда эта панель оживёт. Как она будет работать, можно посмотреть в демо-режиме.",
+    cScreen: "Экран сейчас", cUpd: "обновлено {0}", cPrev: "← Пред. экран", cNext: "След. экран →",
+    cSummary: "Сводка", cTemp: "Темп.", cHum: "Влажн.", cPres: "Давл.", cLight: "Свет", cHeel: "Крен",
+    cNear: "Рядом кто-то есть · {0} м", cNobody: "Рядом никого", cRadarIsOff: "Радар выключен",
+    cClocks: "Часы и напоминания", cShip: "Судовое", cZone: "Перевод часов", cZoneSub: "при смене пояса",
+    cClkSum: "судовое UTC{0}", cNext2: "следующее {0}", cRems: "Напоминания", cNoRems: "Напоминаний пока нет",
+    rDay: "каждый день", rOnce: "один раз", rWd: "пн–пт", cAdd: "+ Добавить напоминание", cSave: "Сохранить",
+    cRemPh: "Что напомнить", cRemDef: "Напоминание", cEdit: "Изменить", cHow: "Отложить на",
+    cHowSub: "экран · вибрация · кольцо · звук", cMin: "{0} мин",
+    cSensors: "Датчики", cSensorsSub: "барограф, качка, радар, GPS", cPresL: "Давление, гПа", c3h: "{0} за 3 ч",
+    c24: "−24 ч", c12: "−12 ч", cNow: "сейчас", cHeelT: "Крен {0}° {1}", cStar: "на правый", cPort: "на левый", cUpright: "Без крена",
+    cRoll: "качка: размах ±{0}°, период {1} с", cTH: "Температура / влажность", cRadar: "Радар",
+    cRadarSub: "можно выключить, чтобы беречь батарею", cGpsSub: "выключите, если не нужен", cEnabled: "Включены",
+    cGpsNo: "ищу спутники…", cKn: "уз", cLx: "лк", cP: "П", cL: "Л",
+    cLed: "Подсветка и вибрация", cLedSub: "кольцо из 7 светодиодов, вибромотор", cRing: "Цвет кольца",
+    cFlash: "Мигать, когда пришёл файл", cNightL: "Ночник", cNightLSub: "тусклый тёплый свет ночью",
+    cTestRing: "Проверить кольцо", cTestVibro: "Проверить вибро", cTested: "Отправлено на кубик",
+    cScrSet: "Экран кубика", cAuto: "Автояркость", cAutoSub: "по датчику света", cBright: "Яркость", cAutoV: "авто",
+    cDim: "Приглушать без касаний", cDimSub: "бережёт AMOLED", cNight: "Ночной режим", cNightSub: "22:00–06:00, тусклый красный",
+    cRadarOff: "Гасить, когда никого нет", cRadarOffSub: "по радару", cScrSum: "яркость {0}", cNightOn: "ночной режим",
+    cMascot: "Якорёк", cMascotSub: "котёнок-талисман", cLater: "в конце",
+    cMascotTxt: "Живой котёнок на экране: следит за вами по радару, засыпает, когда никого нет, реагирует на качку, новые файлы и напоминания. Нарисуем в самом конце.",
+    sClock: "судовое", sOr: "или cat-cube.local", sHint: "KEY — QR-код · PWR — экран", sHum: "влажность {0}% · {1} гПа",
     demo: "Демо-режим: это предпросмотр страницы без кубика. Файлы никуда не отправляются."
   },
   en: {
@@ -389,6 +611,30 @@ var T = {
     device: "Device", battery: "Battery", storage: "Storage", uptime: "Uptime", reboot: "Restart the cube",
     confirmReboot: "Restart the cube?", rebooting: "Restarting…", noBatt: "none (USB power)", charging: "charging",
     days: "d", hours: "h", mins: "min",
+    cTitle: "My cube", cOpen: "Cube panel",
+    cNotYet: "The cube still runs the first firmware: address, files and Wi-Fi. Clocks, reminders, sensors and lights come in the next updates, and then this panel comes alive. Demo mode shows how it will work.",
+    cScreen: "Screen now", cUpd: "updated {0}", cPrev: "← Prev screen", cNext: "Next screen →",
+    cSummary: "Summary", cTemp: "Temp", cHum: "Humidity", cPres: "Pressure", cLight: "Light", cHeel: "Heel",
+    cNear: "Someone is near · {0} m", cNobody: "Nobody around", cRadarIsOff: "Radar is off",
+    cClocks: "Clocks & reminders", cShip: "Ship time", cZone: "Clock change", cZoneSub: "when the time zone changes",
+    cClkSum: "ship time UTC{0}", cNext2: "next {0}", cRems: "Reminders", cNoRems: "No reminders yet",
+    rDay: "every day", rOnce: "once", rWd: "Mon–Fri", cAdd: "+ Add reminder", cSave: "Save",
+    cRemPh: "What to remind", cRemDef: "Reminder", cEdit: "Edit", cHow: "Snooze for",
+    cHowSub: "screen · vibration · ring · sound", cMin: "{0} min",
+    cSensors: "Sensors", cSensorsSub: "barograph, rolling, radar, GPS", cPresL: "Pressure, hPa", c3h: "{0} in 3 h",
+    c24: "−24 h", c12: "−12 h", cNow: "now", cHeelT: "Heel {0}° {1}", cStar: "to starboard", cPort: "to port", cUpright: "Upright",
+    cRoll: "rolling: ±{0}°, period {1} s", cTH: "Temperature / humidity", cRadar: "Radar",
+    cRadarSub: "turn off to save battery", cGpsSub: "turn off if not needed", cEnabled: "Enabled",
+    cGpsNo: "searching satellites…", cKn: "kn", cLx: "lx", cP: "S", cL: "P",
+    cLed: "Lights & vibration", cLedSub: "7-LED ring, vibration motor", cRing: "Ring colour",
+    cFlash: "Flash when a file arrives", cNightL: "Night light", cNightLSub: "dim warm light at night",
+    cTestRing: "Test ring", cTestVibro: "Test vibration", cTested: "Sent to the cube",
+    cScrSet: "Cube screen", cAuto: "Auto brightness", cAutoSub: "by the light sensor", cBright: "Brightness", cAutoV: "auto",
+    cDim: "Dim when idle", cDimSub: "saves the AMOLED", cNight: "Night mode", cNightSub: "22:00–06:00, dim red",
+    cRadarOff: "Turn off when nobody is near", cRadarOffSub: "by radar", cScrSum: "brightness {0}", cNightOn: "night mode",
+    cMascot: "Yakoryok", cMascotSub: "kitten mascot", cLater: "last",
+    cMascotTxt: "A living kitten on the screen: follows you by radar, falls asleep when nobody is around, reacts to rolling, new files and reminders. Drawn at the very end.",
+    sClock: "ship time", sOr: "or cat-cube.local", sHint: "KEY — QR code · PWR — screen", sHum: "humidity {0}% · {1} hPa",
     demo: "Demo mode: a preview of the page without the cube. Files are not sent anywhere."
   }
 };
@@ -491,7 +737,10 @@ var api = {
     return { abort: function () { xhr.abort(); }, promise: pr };
   },
   upload: function (dir, file, onProg) { return api.send("/api/upload?path=" + enc(dir) + "&name=" + enc(file.name), file, onProg); },
-  ota: function (file, onProg) { return api.send("/api/ota", file, onProg); }
+  ota: function (file, onProg) { return api.send("/api/ota", file, onProg); },
+  cube: function () { return api.get("/api/cube"); },
+  cubeSet: function (patch) { return api.post("/api/cube", JSON.stringify(patch), "application/json"); },
+  cubeCmd: function (c) { return api.post("/api/cube/cmd?do=" + enc(c)); }
 };
 
 if (demo) (function () {
@@ -549,6 +798,31 @@ if (demo) (function () {
     });
     return { abort: function () { stop = true; }, promise: pr };
   };
+  // Демо панели кота: датчики и настройки кубика
+  var baro = []; for (var bi = 0; bi < 25; bi++) baro.push(1011.4 + 1.6 * Math.sin(bi / 4.2 - 1.2) + bi * 0.04);
+  var cube = { zone: 2, snooze: 5, rem: [
+      { id: 1, t: "09:59", x: "Записать показания GPS", r: "day", on: true },
+      { id: 2, t: "11:55", x: "Сбросить дистанцию", r: "day", on: true },
+      { id: 3, t: "07:30", x: "Подъём", r: "wd", on: false } ],
+    s: { temp: 22.4, hum: 48, pres: 1013.2, trend: 1.8, lux: 320, heel: 3.5, roll: { amp: 6, per: 9 },
+      radar: { on: true, near: true, dist: 1.2 }, gps: { on: true, fix: true, lat: 25.7743, lon: -80.1937, sog: 11.8 }, baro: baro },
+    led: { color: "#4f8cff", flash: true, night: false },
+    scr: { page: 0, pages: 3, auto: false, br: 70, dim: 3, night: true, radarOff: false } };
+  function deep(o) { return JSON.parse(JSON.stringify(o)); }
+  function mergeIn(a, b) { Object.keys(b).forEach(function (k) {
+    if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") mergeIn(a[k], b[k]); else a[k] = b[k]; }); return a; }
+  api.cube = function () {
+    var s = cube.s, w = Math.sin(Date.now() / 4000);
+    s.heel = Math.round((3.5 + 2.5 * w) * 10) / 10; s.lux = 300 + Math.round(40 * Math.random());
+    s.radar.dist = Math.round((1.1 + 0.3 * Math.random()) * 10) / 10;
+    return wait(120, deep(cube));
+  };
+  api.cubeSet = function (p) { mergeIn(cube, JSON.parse(JSON.stringify(p))); return wait(150, deep(cube)); };
+  api.cubeCmd = function (c) {
+    if (c === "next") cube.scr.page = (cube.scr.page + 1) % cube.scr.pages;
+    if (c === "prev") cube.scr.page = (cube.scr.page + cube.scr.pages - 1) % cube.scr.pages;
+    return wait(150, deep(cube));
+  };
   $("demoNote").classList.remove("hidden");
 })();
 
@@ -601,11 +875,12 @@ function openFile(p, name) {
 /* ---------- экраны ---------- */
 var screen = "home";
 function show(name, noPush) {
-  ["home", "send", "browse", "settings"].forEach(function (s) { $(s).classList.toggle("hidden", s !== name); });
+  ["home", "cat", "send", "browse", "settings"].forEach(function (s) { $(s).classList.toggle("hidden", s !== name); });
   screen = name;
   if (name !== "browse") endSelect();
   if (name === "browse") loadDir();
   if (name === "settings") renderSettings();
+  if (name === "cat") { renderCat(); loadCat(); }
   if (!noPush) try { history.pushState({ s: name, p: cwd }, ""); } catch (e) {}
   updateDock();
   window.scrollTo(0, 0);
@@ -626,6 +901,8 @@ function applyLang() {
   renderStatus(); renderUploads();
   if (screen === "browse") renderList();
   if (screen === "settings") renderSettings();
+  if (screen === "cat") renderCat();
+  $("cpAText").placeholder = t("cRemPh");
 }
 $("langBtn").onclick = function () { lang = lang === "ru" ? "en" : "ru"; store("cc_lang", lang); applyLang(); };
 
@@ -880,12 +1157,181 @@ $("otaIn").onchange = function () {
     .catch(function (e) { note.textContent = t("error", e.message); btn.disabled = false; bar.classList.add("hidden"); }); });
 };
 
+/* ---------- панель кота ---------- */
+var cp = { d: null, live: false, at: 0, edit: null, busy: false };
+var RING = ["#4f8cff", "#3fb950", "#f0b429", "#f85149", "#a371f7", "#ffffff"], DIMS = [1, 3, 5, 10, 30], SNZ = [1, 5, 10, 15, 30];
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function zs(z) { return (z >= 0 ? "+" : "−") + Math.abs(z); }
+function zNow(z) { var d = new Date(Date.now() + z * 3600000); return { h: d.getUTCHours(), m: d.getUTCMinutes(), wd: d.getUTCDay(), d: d }; }
+function hm(n) { return pad2(n.h) + ":" + pad2(n.m); }
+function getk(o, k) { return k.split(".").reduce(function (a, b) { return a == null ? undefined : a[b]; }, o); }
+function patchk(k, v) { var p = {}, c = p, ks = k.split("."); ks.slice(0, -1).forEach(function (x) { c = c[x] = {}; }); c[ks[ks.length - 1]] = v; return p; }
+function mergeLocal(a, b) { Object.keys(b).forEach(function (k) {
+  if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") mergeLocal(a[k], b[k]); else a[k] = b[k]; }); }
+function loadCat() {
+  if (cp.busy) return; cp.busy = true;
+  api.cube().then(function (d) { cp.d = d; cp.live = true; cp.at = Date.now(); })
+    .catch(function () { cp.d = null; cp.live = false; })
+    .then(function () { cp.busy = false; renderCat(); });
+}
+function setCat(patch) {
+  if (!cp.live) return;
+  mergeLocal(cp.d, patch); renderCat();
+  api.cubeSet(patch).then(function (d) { if (d && d.scr) cp.d = d; cp.at = Date.now(); renderCat(); })
+    .catch(function (e) { toast(t("error", e.message)); loadCat(); });
+}
+function untilMin(r, now) {
+  var rm = +r.t.slice(0, 2) * 60 + +r.t.slice(3, 5), nm = now.h * 60 + now.m;
+  for (var k = 0; k < 8; k++) { var wd = (now.wd + k) % 7, diff = rm - nm + k * 1440;
+    if (diff <= 0) continue; if (r.r === "wd" && (wd === 0 || wd === 6)) continue; return diff; }
+  return 1e9;
+}
+function nextRem(d, now) {
+  var best = null, bm = 1e9;
+  (d.rem || []).forEach(function (r) { if (!r.on) return; var m = untilMin(r, now); if (m < bm) { bm = m; best = r; } });
+  return best;
+}
+function arrow(tr) { return tr > 0.5 ? "↗" : tr < -0.5 ? "↘" : "→"; }
+function n1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+function dm(v, pos, neg, w) {
+  var a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60, ds = String(d);
+  while (ds.length < w) ds = "0" + ds;
+  return ds + "°" + (m < 10 ? "0" : "") + m.toFixed(1) + "′ " + (v >= 0 ? pos : neg);
+}
+function cubeScreen() {
+  var d = cp.d, b = st && st.batt, top = '<div class="st"><span>' + esc(st ? (st.mode === "ap" ? st.ap : st.ssid || "") : "") + "</span><span>" +
+    (b && b.ok && b.present ? b.pct + "%" : "") + "</span></div>";
+  var page = cp.live ? d.scr.page : -1;
+  if (page === 0) {
+    var now = zNow(d.zone), u = zNow(0), s = d.s, r = nextRem(d, now);
+    return top + '<div class="cl">' + hm(now) + '</div><div class="cs">' + esc(t("sClock")) + " · UTC " + hm(u) + "</div>" +
+      '<div class="cw">' + n1(s.temp) + "°  ·  " + s.hum + "%  ·  " + Math.round(s.pres) + " " + arrow(s.trend) + "</div>" +
+      (r ? '<div class="cn">⏰ ' + esc(r.t + " " + r.x) + "</div>" : "");
+  }
+  if (page === 1) {
+    var s1 = d.s;
+    return top + '<div class="cl">' + n1(s1.temp) + '°</div><div class="cs">' + esc(t("sHum", s1.hum, n1(s1.pres))) + "</div>" +
+      '<div class="cw">' + esc(t("cHeel")) + " " + n1(Math.abs(s1.heel)) + "° " + esc(s1.heel >= 0 ? t("cP") : t("cL")) + "</div>";
+  }
+  var ip = st ? (st.mode === "ap" ? "192.168.4.1" : st.ip || "…") : "…";
+  return top + '<div class="cs">CAT CUBE</div><div class="ip">' + esc(ip) + '</div><div class="cs">' + esc(t("sOr")) + "</div>" +
+    '<div class="cn gray">' + esc(t("sHint")) + "</div>";
+}
+function renderCat() {
+  if (screen !== "cat") return;
+  var d = cp.d, live = cp.live && !!d;
+  $("cpNote").classList.toggle("hidden", live);
+  document.querySelectorAll("#cat [data-need]").forEach(function (el) { el.classList.toggle("cp-off", !live); });
+  $("cpScr").innerHTML = cubeScreen();
+  $("cpAgo").textContent = live ? t("cUpd", ago(Math.floor((Date.now() - cp.at) / 1000))) : "";
+  var u = zNow(0), z = live ? d.zone : 0, now = zNow(z);
+  $("cpUtc").textContent = hm(u);
+  try { $("cpDate").textContent = u.d.toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" }); } catch (e) {}
+  $("cpShip").textContent = live ? hm(now) : "--:--";
+  $("cpZoneL").textContent = live ? "UTC" + zs(z) : "";
+  $("cpZone").textContent = live ? zs(z) + " " + t("hours") : "—";
+  var b = st && st.batt;
+  $("cpB").innerHTML = b && b.ok && b.present ? b.pct + "<i>%" + (b.chg ? " ⚡" : "") + "</i>" : "—";
+  if (!live) {
+    ["cpT", "cpH", "cpP", "cpL", "cpK"].forEach(function (id) { $(id).textContent = "—"; });
+    $("cpRadar").classList.add("hidden"); $("cpClkSum").textContent = ""; $("cpScrSum").textContent = "";
+    $("cpRems").innerHTML = '<p class="hint">' + esc(t("cNoRems")) + "</p>";
+    return;
+  }
+  var s = d.s, r = nextRem(d, now);
+  $("cpT").innerHTML = n1(s.temp) + "<i>°</i>";
+  $("cpH").innerHTML = s.hum + "<i>%</i>";
+  $("cpP").innerHTML = Math.round(s.pres) + "<i>" + arrow(s.trend) + "</i>";
+  $("cpL").innerHTML = s.lux + "<i> " + esc(t("cLx")) + "</i>";
+  $("cpK").innerHTML = n1(Math.abs(s.heel)) + "<i>° " + esc(s.heel >= 0 ? t("cP") : t("cL")) + "</i>";
+  var rad = $("cpRadar"), near = s.radar.on && s.radar.near;
+  rad.classList.remove("hidden"); rad.classList.toggle("no", !near);
+  rad.lastChild.textContent = !s.radar.on ? t("cRadarIsOff") : near ? t("cNear", n1(s.radar.dist)) : t("cNobody");
+  $("cpClkSum").textContent = t("cClkSum", zs(z)) + (r ? " · " + t("cNext2", r.t) : "");
+  // напоминания
+  var rems = (d.rem || []).slice().sort(function (a, c) { return a.t < c.t ? -1 : a.t > c.t ? 1 : 0; });
+  var rep = { day: t("rDay"), once: t("rOnce"), wd: t("rWd") };
+  $("cpRems").innerHTML = rems.length ? rems.map(function (x) {
+    return '<div class="cp-rem' + (x.on ? "" : " off") + '"><b class="t">' + esc(x.t) + '</b><button class="tx" data-ed="' + x.id + '">' + esc(x.x) +
+      "<small>" + esc(rep[x.r] || "") + '</small></button><button class="cp-sw' + (x.on ? " on" : "") + '" data-rem="' + x.id + '" aria-label="on/off"></button></div>';
+  }).join("") : '<p class="hint">' + esc(t("cNoRems")) + "</p>";
+  $("cpSnz").textContent = t("cMin", d.snooze);
+  // датчики
+  $("cpPv").textContent = n1(s.pres);
+  var pt = $("cpPt"); pt.className = s.trend >= 0 ? "cp-up" : "cp-down";
+  pt.textContent = arrow(s.trend) + " " + t("c3h", (s.trend >= 0 ? "+" : "−") + n1(Math.abs(s.trend)));
+  var bv = s.baro || [], lo = Math.min.apply(null, bv), hi = Math.max.apply(null, bv), rg = Math.max(hi - lo, 2), mid = (hi + lo) / 2;
+  var pts = bv.map(function (v, i) { return (i * 300 / Math.max(bv.length - 1, 1)).toFixed(1) + " " + (35 - (v - mid) / rg * 50).toFixed(1); });
+  $("cpBaroL").setAttribute("d", pts.length ? "M" + pts.join(" L") : "");
+  $("cpBaroA").setAttribute("d", pts.length ? "M" + pts.join(" L") + " L300 70 L0 70Z" : "");
+  $("cpShipG").setAttribute("transform", "rotate(" + s.heel + " 46 30)");
+  $("cpHeelT").textContent = Math.abs(s.heel) < 0.3 ? t("cUpright") : t("cHeelT", n1(Math.abs(s.heel)), s.heel >= 0 ? t("cStar") : t("cPort"));
+  $("cpRoll").textContent = s.roll ? t("cRoll", s.roll.amp, s.roll.per) : "";
+  $("cpKvTH").textContent = n1(s.temp) + " °C · " + s.hum + " %";
+  $("cpKvL").textContent = s.lux + " " + t("cLx");
+  $("cpKvR").textContent = rad.lastChild.textContent;
+  var g = s.gps;
+  $("cpKvG").textContent = !g.on ? "—" : !g.fix ? t("cGpsNo") : dm(g.lat, "N", "S", 2) + " · " + dm(g.lon, "E", "W", 3) + " · " + n1(g.sog) + " " + t("cKn");
+  // переключатели
+  document.querySelectorAll("#cat [data-k]").forEach(function (el) { el.classList.toggle("on", !!getk(d, el.getAttribute("data-k"))); });
+  $("cpColors").innerHTML = RING.map(function (c) {
+    return '<button data-c="' + c + '" style="background:' + c + '"' + (d.led.color === c ? ' class="sel"' : "") + ' aria-label="' + c + '"></button>'; }).join("");
+  // экран
+  var br = $("cpBr");
+  if (document.activeElement !== br) br.value = d.scr.br;
+  br.disabled = !!d.scr.auto;
+  $("cpBrV").textContent = d.scr.auto ? t("cAutoV") : br.value + "%";
+  $("cpDim").textContent = t("cMin", d.scr.dim);
+  $("cpScrSum").textContent = t("cScrSum", d.scr.auto ? t("cAutoV") : d.scr.br + "%") + (d.scr.night ? " · " + t("cNightOn") : "");
+}
+function stepIn(list, v, dir) { var i = list.indexOf(v); if (i < 0) i = 0; i = Math.max(0, Math.min(list.length - 1, i + dir)); return list[i]; }
+$("catBtn").onclick = function () { show("cat"); };
+$("cpPrev").onclick = function () { api.cubeCmd("prev").then(function (d) { if (d && d.scr) cp.d = d; renderCat(); }).catch(function (e) { toast(t("error", e.message)); }); };
+$("cpNext").onclick = function () { api.cubeCmd("next").then(function (d) { if (d && d.scr) cp.d = d; renderCat(); }).catch(function (e) { toast(t("error", e.message)); }); };
+$("cpZm").onclick = function () { if (cp.live && cp.d.zone > -12) setCat({ zone: cp.d.zone - 1 }); };
+$("cpZp").onclick = function () { if (cp.live && cp.d.zone < 14) setCat({ zone: cp.d.zone + 1 }); };
+$("cpSm").onclick = function () { if (cp.live) setCat({ snooze: stepIn(SNZ, cp.d.snooze, -1) }); };
+$("cpSp").onclick = function () { if (cp.live) setCat({ snooze: stepIn(SNZ, cp.d.snooze, 1) }); };
+$("cpDm").onclick = function () { if (cp.live) setCat({ scr: { dim: stepIn(DIMS, cp.d.scr.dim, -1) } }); };
+$("cpDp").onclick = function () { if (cp.live) setCat({ scr: { dim: stepIn(DIMS, cp.d.scr.dim, 1) } }); };
+$("cpBr").oninput = function () { $("cpBrV").textContent = this.value + "%"; };
+$("cpBr").onchange = function () { setCat({ scr: { br: +this.value } }); };
+$("cat").addEventListener("click", function (e) {
+  var k = e.target.closest("[data-k]"); if (k && cp.live) { var key = k.getAttribute("data-k"); setCat(patchk(key, !getk(cp.d, key))); return; }
+  var c = e.target.closest("[data-cmd]"); if (c && cp.live) { api.cubeCmd(c.getAttribute("data-cmd")).then(function () { toast(t("cTested")); }).catch(function (er) { toast(t("error", er.message)); }); }
+});
+$("cpColors").onclick = function (e) { var b = e.target.closest("[data-c]"); if (b) setCat({ led: { color: b.getAttribute("data-c") } }); };
+function remList() { return (cp.d.rem || []).map(function (x) { return { id: x.id, t: x.t, x: x.x, r: x.r, on: x.on }; }); }
+function openAdd(r) {
+  cp.edit = r ? r.id : null;
+  $("cpATime").value = r ? r.t : "12:00"; $("cpAText").value = r ? r.x : ""; $("cpARep").value = r ? r.r : "day";
+  $("cpAdd").classList.remove("hidden"); $("cpAText").focus();
+}
+$("cpAOpen").onclick = function () { if ($("cpAdd").classList.contains("hidden")) openAdd(null); else $("cpAdd").classList.add("hidden"); };
+$("cpASave").onclick = function () {
+  var tm = $("cpATime").value; if (!/^\d\d:\d\d$/.test(tm)) return $("cpATime").focus();
+  var x = $("cpAText").value.trim() || t("cRemDef"), rep = $("cpARep").value, list = remList(), id = cp.edit;
+  if (id != null) list.forEach(function (r) { if (r.id === id) { r.t = tm; r.x = x; r.r = rep; r.on = true; } });
+  else { id = 1; list.forEach(function (r) { if (r.id >= id) id = r.id + 1; }); list.push({ id: id, t: tm, x: x, r: rep, on: true }); }
+  setCat({ rem: list }); $("cpAdd").classList.add("hidden"); cp.edit = null;
+};
+$("cpRems").onclick = function (e) {
+  if (!cp.live) return;
+  var sw = e.target.closest("[data-rem]");
+  if (sw) { var id = +sw.getAttribute("data-rem"), l = remList(); l.forEach(function (r) { if (r.id === id) r.on = !r.on; }); setCat({ rem: l }); return; }
+  var ed = e.target.closest("[data-ed]"); if (!ed) return;
+  var rid = +ed.getAttribute("data-ed"), rem = remList().filter(function (r) { return r.id === rid; })[0]; if (!rem) return;
+  sheet(rem.t + " · " + rem.x, [
+    { label: t("cEdit"), icon: "pen", fn: function () { openAdd(rem); } },
+    { label: t("del"), icon: "trash", cls: "danger", fn: function () { setCat({ rem: remList().filter(function (r) { return r.id !== rid; }) }); } } ]);
+};
+
 /* ---------- старт ---------- */
 applyTheme(); applyLang();
 try { history.replaceState({ s: "home" }, ""); } catch (e) {}
 show("home", true);
 poll();
-setInterval(function () { if (!document.hidden && !active) poll(); }, 3000);
+setInterval(function () { if (!document.hidden && !active) { poll(); if (screen === "cat") loadCat(); } }, 3000);
 api.status().then(function (s) { st = s; if (s.mode === "ap") show("settings"); }).catch(function () {});
 })();
 </script>
