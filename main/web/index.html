@@ -242,13 +242,26 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
 .cp-up { color: var(--green); font-weight: 600; }
 .cp-down { color: var(--red); font-weight: 600; }
 .cp-heel { display: flex; align-items: center; gap: 16px; background: var(--card2); border-radius: 14px; padding: 12px 14px; }
-.cp-heel svg { width: 92px; height: 56px; flex: none; }
+.cp-heel svg { width: 64px; height: 64px; flex: none; }
 .cp-heel b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .cp-heel small { display: block; color: var(--muted); font-size: 13px; }
 .cp-colors { display: flex; gap: 10px; flex-wrap: wrap; }
 .cp-colors button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
 .cp-colors button.sel { box-shadow: 0 0 0 2px var(--accent); }
 .cp input[type=range] { width: 100%; accent-color: var(--accent); }
+.cp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--card2); border-radius: 12px; padding: 4px; }
+.cp-seg button { height: 40px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.cp-seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.cp-seg.sm { min-width: 150px; flex: none; }
+.cp-seg.sm button { height: 34px; font-size: 14px; }
+.cp-mini { height: 36px; padding: 0 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 14px; flex: none; }
+.cp-sel { height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: 0 8px; max-width: 52%; flex: none; }
+.cp-scr .qr { width: 58%; aspect-ratio: 1; background: #fff; border-radius: 8px; padding: 6px; }
+.cp-scr .qr svg { width: 100%; height: 100%; display: block; }
+.cp-scr .tm { position: absolute; top: 12px; left: 0; right: 0; font-size: 15px; color: #c9ccd1; }
+.cp-scr .ipb { font-size: 19px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
+.cp-scr .mute { margin-left: 6px; }
+.cp-dim { opacity: .45; pointer-events: none; }
 .cp-off { opacity: .5; }
 .cp-off button, .cp-off input, .cp-off select { pointer-events: none; }
 .cp .kv span:last-child { font-variant-numeric: tabular-nums; }
@@ -331,6 +344,12 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
         <div class="cp-two" data-need><button class="cp-btnl" id="cpPrev" data-t="cPrev"></button><button class="cp-btnl" id="cpNext" data-t="cNext"></button></div>
       </section>
 
+      <section class="cp-card" data-need>
+        <h2 class="cp-h"><span data-t="cModeH"></span></h2>
+        <div class="cp-seg" id="cpMode"><button data-v="strict" data-t="cStrict"></button><button data-v="cat" data-t="cCatMode"></button></div>
+        <div class="cp-row"><span><span data-t="cMute"></span><small data-t="cMuteSub"></small></span><button class="cp-sw" data-k="mute" aria-label="mute"></button></div>
+      </section>
+
       <section class="cp-card">
         <h2 class="cp-h"><span data-t="cSummary"></span></h2>
         <div class="cp-tiles">
@@ -353,15 +372,18 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
           </div>
           <div data-need class="cp-row"><span><span data-t="cZone"></span><small data-t="cZoneSub"></small></span>
             <span class="cp-step"><button id="cpZm" aria-label="-1">−</button><b id="cpZone"></b><button id="cpZp" aria-label="+1">+</button></span></div>
+          <div data-need class="cp-row"><span><span data-t="cTimeSrc"></span><small id="cpSrc"></small></span><button class="cp-mini" id="cpPhoneTime" data-t="cPhoneTime"></button></div>
           <div class="cp-sub" data-t="cRems"></div>
           <div data-need><div id="cpRems"></div></div>
           <div class="cp-add hidden" id="cpAdd">
             <input class="field" id="cpATime" type="time" value="12:00" aria-label="time">
             <input class="field" id="cpAText" maxlength="60">
             <select class="field" id="cpARep"><option value="day" data-t="rDay"></option><option value="once" data-t="rOnce"></option><option value="wd" data-t="rWd"></option></select>
+            <select class="field" id="cpASnd" aria-label="melody"></select>
             <button class="cp-btnp full" id="cpASave" data-t="cSave"></button>
           </div>
           <div data-need style="display:grid"><button class="cp-btnl" id="cpAOpen" data-t="cAdd"></button></div>
+          <p class="hint" data-t="cMelHint"></p>
           <div data-need class="cp-row"><span><span data-t="cHow"></span><small data-t="cHowSub"></small></span>
             <span class="cp-step"><button id="cpSm" aria-label="-">−</button><b id="cpSnz"></b><button id="cpSp" aria-label="+">+</button></span></div>
         </div>
@@ -379,7 +401,7 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
             <div class="cp-axis"><span data-t="c24"></span><span data-t="c12"></span><span data-t="cNow"></span></div>
           </div>
           <div class="cp-heel">
-            <svg viewBox="0 0 92 56" aria-label="heel"><g id="cpShipG"><path d="M10 26 H82 L72 44 H20 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><rect x="38" y="14" width="16" height="12" rx="2" fill="var(--accent)"/></g><line x1="0" y1="40" x2="92" y2="40" stroke="var(--muted)" stroke-dasharray="3 3"/></svg>
+            <svg viewBox="0 0 64 64" aria-label="level"><circle cx="32" cy="32" r="29" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><circle cx="32" cy="32" r="9" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="32" y1="5" x2="32" y2="59" stroke="var(--line)"/><line x1="5" y1="32" x2="59" y2="32" stroke="var(--line)"/><circle id="cpBubble" cx="32" cy="32" r="7.5" fill="var(--green)" opacity=".85"/></svg>
             <span><b id="cpHeelT">—</b><small id="cpRoll"></small></span>
           </div>
           <div>
@@ -391,6 +413,7 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
           <div class="cp-sub" data-t="cEnabled"></div>
           <div class="cp-row"><span><span data-t="cRadar"></span><small data-t="cRadarSub"></small></span><button class="cp-sw" data-k="s.radar.on" aria-label="radar"></button></div>
           <div class="cp-row"><span>GPS<small data-t="cGpsSub"></small></span><button class="cp-sw" data-k="s.gps.on" aria-label="gps"></button></div>
+          <div class="cp-row"><span data-t="cSpeed"></span><div class="cp-seg sm" id="cpUnit"><button data-v="kmh" data-t="cKmh"></button><button data-v="kn" data-t="cKn"></button></div></div>
         </div>
       </details>
 
@@ -398,7 +421,8 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
         <summary><span class="ic">💡</span><span class="tt"><span data-t="cLed"></span><small data-t="cLedSub"></small></span><span class="chev">›</span></summary>
         <div class="body" data-need>
           <div><div style="margin-bottom:8px" data-t="cRing"></div><div class="cp-colors" id="cpColors"></div></div>
-          <div class="cp-row"><span data-t="cFlash"></span><button class="cp-sw" data-k="led.flash" aria-label="flash"></button></div>
+          <div class="cp-row"><span data-t="cFxFile"></span><select class="cp-sel" data-fx="led.fileFx" aria-label="file effect"></select></div>
+          <div class="cp-row"><span><span data-t="cFxRem"></span><small data-t="cFxRemSub"></small></span><select class="cp-sel" data-fx="led.remFx" aria-label="alarm effect"></select></div>
           <div class="cp-row"><span><span data-t="cNightL"></span><small data-t="cNightLSub"></small></span><button class="cp-sw" data-k="led.night" aria-label="night light"></button></div>
           <div class="cp-two"><button class="cp-btnl" data-cmd="ring" data-t="cTestRing"></button><button class="cp-btnl" data-cmd="vibro" data-t="cTestVibro"></button></div>
         </div>
@@ -407,6 +431,7 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
       <details class="cp-card">
         <summary><span class="ic">🔆</span><span class="tt"><span data-t="cScrSet"></span><small id="cpScrSum"></small></span><span class="chev">›</span></summary>
         <div class="body" data-need>
+          <div class="cp-row"><span><span data-t="cMain"></span><small data-t="cMainSub"></small></span><div class="cp-seg sm" id="cpMain"><button data-v="clock" data-t="cMainClock"></button><button data-v="qr">QR</button></div></div>
           <div class="cp-row"><span><span data-t="cAuto"></span><small data-t="cAutoSub"></small></span><button class="cp-sw" data-k="scr.auto" aria-label="auto"></button></div>
           <div class="cp-row"><span data-t="cBright"></span><b id="cpBrV"></b></div>
           <input type="range" id="cpBr" min="5" max="100" step="5" value="70" aria-label="brightness">
@@ -417,7 +442,7 @@ details.cp-card > .body { padding: 0 16px 16px; display: grid; gap: 12px; }
         </div>
       </details>
 
-      <details class="cp-card">
+      <details class="cp-card" id="cpCatSec">
         <summary><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-cat"/></svg></span><span class="tt"><span data-t="cMascot"></span><small data-t="cMascotSub"></small></span><span class="cp-stage" data-t="cLater"></span><span class="chev">›</span></summary>
         <div class="body"><p class="hint" data-t="cMascotTxt"></p></div>
       </details>
@@ -550,11 +575,11 @@ var T = {
     error: "Ошибка: {0}", offline: "Нет связи с кубиком", selected: "Выбрано: {0}", all: "Все",
     agoNow: "только что", agoS: "{0} с назад", agoM: "{0} мин назад",
     sd: "Карта microSD", flash: "Память кубика", free: "свободно {0} из {1}",
-    settings: "Настройки", setupTitle: "Настройка Wi-Fi", setupHint: "Выберите сеть корабля и введите пароль. Кубик подключится к ней, а эта временная сеть через минуту выключится. Новый адрес появится на экране кубика.",
+    settings: "Настройки", setupTitle: "Настройка Wi-Fi", setupHint: "Выберите свою сеть Wi-Fi и введите пароль. Кубик подключится к ней, а эта временная сеть через минуту выключится. Новый адрес появится на экране кубика.",
     network: "Сеть", address: "Адрес", scan: "Найти сети", scanning: "Ищу сети…", connect: "Подключить",
     ssid: "Имя сети", pass: "Пароль (если есть)", manual: "Ввести имя сети вручную", forget: "Забыть сеть",
     confirmForget: "Забыть сеть? Кубик включит свою точку доступа для настройки.",
-    joinNote: "Если страница перестанет отвечать — подключите телефон к сети корабля и откройте адрес с экрана кубика.",
+    joinNote: "Если страница перестанет отвечать — подключите телефон к той же сети Wi-Fi и откройте адрес с экрана кубика.",
     joining: "Подключаюсь к «{0}»…", notConnected: "не подключено", setupMode: "точка доступа {0}",
     fw: "Прошивка", version: "Версия", fwPick: "Обновить прошивку (.bin)", fwNote: "Файл cat_cube.bin со страницы Releases на GitHub. Если новая версия не запустится, кубик сам вернёт старую.",
     fwUp: "Загрузка прошивки… {0}%", fwDone: "Готово! Кубик перезагружается…", fwConfirm: "Установить прошивку «{0}»?",
@@ -564,27 +589,31 @@ var T = {
     cTitle: "Мой кубик", cOpen: "Панель кубика",
     cNotYet: "На кубике пока первая прошивка: адрес, файлы и Wi-Fi. Часы, напоминания, датчики и подсветка появятся в следующих обновлениях, и тогда эта панель оживёт. Как она будет работать, можно посмотреть в демо-режиме.",
     cScreen: "Экран сейчас", cUpd: "обновлено {0}", cPrev: "← Пред. экран", cNext: "След. экран →",
-    cSummary: "Сводка", cTemp: "Темп.", cHum: "Влажн.", cPres: "Давл.", cLight: "Свет", cHeel: "Крен",
+    cSummary: "Сводка", cTemp: "Темп.", cHum: "Влажн.", cPres: "Давл.", cLight: "Свет", cHeel: "Наклон",
     cNear: "Рядом кто-то есть · {0} м", cNobody: "Рядом никого", cRadarIsOff: "Радар выключен",
-    cClocks: "Часы и напоминания", cShip: "Судовое", cZone: "Перевод часов", cZoneSub: "при смене пояса",
-    cClkSum: "судовое UTC{0}", cNext2: "следующее {0}", cRems: "Напоминания", cNoRems: "Напоминаний пока нет",
+    cClocks: "Часы и напоминания", cShip: "Местное", cZone: "Перевод часов", cZoneSub: "при смене пояса",
+    cClkSum: "местное UTC{0}", cNext2: "следующее {0}", cRems: "Напоминания", cNoRems: "Напоминаний пока нет",
     rDay: "каждый день", rOnce: "один раз", rWd: "пн–пт", cAdd: "+ Добавить напоминание", cSave: "Сохранить",
     cRemPh: "Что напомнить", cRemDef: "Напоминание", cEdit: "Изменить", cHow: "Отложить на",
     cHowSub: "экран · вибрация · кольцо · звук", cMin: "{0} мин",
-    cSensors: "Датчики", cSensorsSub: "барограф, качка, радар, GPS", cPresL: "Давление, гПа", c3h: "{0} за 3 ч",
-    c24: "−24 ч", c12: "−12 ч", cNow: "сейчас", cHeelT: "Крен {0}° {1}", cStar: "на правый", cPort: "на левый", cUpright: "Без крена",
-    cRoll: "качка: размах ±{0}°, период {1} с", cTH: "Температура / влажность", cRadar: "Радар",
+    cSensors: "Датчики", cSensorsSub: "барограф, наклон, радар, GPS", cPresL: "Давление, гПа", c3h: "{0} за 3 ч",
+    c24: "−24 ч", c12: "−12 ч", cNow: "сейчас", cHeelT: "Наклон {0}°", cUpright: "Стоит ровно",
+    cRoll: "покачивание ±{0}°, период {1} с", cTH: "Температура / влажность", cRadar: "Радар",
     cRadarSub: "можно выключить, чтобы беречь батарею", cGpsSub: "выключите, если не нужен", cEnabled: "Включены",
-    cGpsNo: "ищу спутники…", cKn: "уз", cLx: "лк", cP: "П", cL: "Л",
+    cGpsNo: "ищу спутники…", cKn: "узлы", cKmh: "км/ч", cKnU: "уз", cLx: "лк", cSpeed: "Скорость GPS",
     cLed: "Подсветка и вибрация", cLedSub: "кольцо из 7 светодиодов, вибромотор", cRing: "Цвет кольца",
-    cFlash: "Мигать, когда пришёл файл", cNightL: "Ночник", cNightLSub: "тусклый тёплый свет ночью",
+    cFxFile: "Пришёл файл", cFxRem: "Будильник и напоминания", cFxRemSub: "пока не нажмёте «ОК»", fxFlash: "вспышка", fxPulse: "пульс", fxRun: "бегущий огонёк", fxOff: "выкл.", cNightL: "Ночник", cNightLSub: "тусклый тёплый свет ночью",
     cTestRing: "Проверить кольцо", cTestVibro: "Проверить вибро", cTested: "Отправлено на кубик",
     cScrSet: "Экран кубика", cAuto: "Автояркость", cAutoSub: "по датчику света", cBright: "Яркость", cAutoV: "авто",
+    cModeH: "Режим кубика", cStrict: "Строгий", cCatMode: "С котиком", cMute: "🔕 Беззвучно", cMuteSub: "никаких звуков, только экран, кольцо и вибро",
+    cTimeSrc: "Время берётся", srcGps: "со спутников GPS", srcNtp: "из интернета", srcRtc: "с часов платы", srcPhone: "с телефона", cPhoneTime: "Взять с телефона", cTimeSet: "Время взято с телефона",
+    cMelHint: "Свои мелодии: загрузите MP3 или WAV в папку «Мелодии».", sndNone: "🔕 без звука", sndB: "Мелодия {0}", sndOwn: "🎵 {0}",
+    cMain: "Главный экран", cMainSub: "куда возвращаться без касаний", cMainClock: "Часы", cNever: "никогда", cSec: "{0} с",
     cDim: "Приглушать без касаний", cDimSub: "бережёт AMOLED", cNight: "Ночной режим", cNightSub: "22:00–06:00, тусклый красный",
     cRadarOff: "Гасить, когда никого нет", cRadarOffSub: "по радару", cScrSum: "яркость {0}", cNightOn: "ночной режим",
-    cMascot: "Якорёк", cMascotSub: "котёнок-талисман", cLater: "в конце",
-    cMascotTxt: "Живой котёнок на экране: следит за вами по радару, засыпает, когда никого нет, реагирует на качку, новые файлы и напоминания. Нарисуем в самом конце.",
-    sClock: "судовое", sOr: "или cat-cube.local", sHint: "KEY — QR-код · PWR — экран", sHum: "влажность {0}% · {1} гПа",
+    cMascot: "Котик", cMascotSub: "глаза, котёнок, реакции", cLater: "в конце",
+    cMascotTxt: "Работает в режиме «С котиком». Стиль и цвет глаз, как часто кот радуется или хитрит, реакции на касания и новые файлы, засыпание, когда никого нет. Делаем в самом конце.", cStrictOff: "В строгом режиме котик выключен.",
+    sClock: "местное", sOr: "или cat-cube.local", sQrWifi: "сеть {0} · пароль {1}", sHum: "влажность {0}% · {1} гПа",
     demo: "Демо-режим: это предпросмотр страницы без кубика. Файлы никуда не отправляются."
   },
   en: {
@@ -600,11 +629,11 @@ var T = {
     error: "Error: {0}", offline: "Can't reach the cube", selected: "Selected: {0}", all: "All",
     agoNow: "just now", agoS: "{0} s ago", agoM: "{0} min ago",
     sd: "microSD card", flash: "Cube memory", free: "{0} free of {1}",
-    settings: "Settings", setupTitle: "Wi-Fi setup", setupHint: "Pick the ship network and enter its password. The cube will join it and this temporary network will turn off in a minute. The new address appears on the cube screen.",
+    settings: "Settings", setupTitle: "Wi-Fi setup", setupHint: "Pick your Wi-Fi network and enter its password. The cube will join it and this temporary network will turn off in a minute. The new address appears on the cube screen.",
     network: "Network", address: "Address", scan: "Find networks", scanning: "Scanning…", connect: "Connect",
     ssid: "Network name", pass: "Password (if any)", manual: "Enter network name manually", forget: "Forget network",
     confirmForget: "Forget the network? The cube will start its own setup hotspot.",
-    joinNote: "If this page stops responding, join the ship network on your phone and open the address shown on the cube.",
+    joinNote: "If this page stops responding, join the same Wi-Fi network on your phone and open the address shown on the cube.",
     joining: "Connecting to “{0}”…", notConnected: "not connected", setupMode: "hotspot {0}",
     fw: "Firmware", version: "Version", fwPick: "Update firmware (.bin)", fwNote: "Use cat_cube.bin from the GitHub Releases page. If the new version fails to start, the cube rolls back by itself.",
     fwUp: "Uploading firmware… {0}%", fwDone: "Done! The cube is restarting…", fwConfirm: "Install firmware “{0}”?",
@@ -614,27 +643,31 @@ var T = {
     cTitle: "My cube", cOpen: "Cube panel",
     cNotYet: "The cube still runs the first firmware: address, files and Wi-Fi. Clocks, reminders, sensors and lights come in the next updates, and then this panel comes alive. Demo mode shows how it will work.",
     cScreen: "Screen now", cUpd: "updated {0}", cPrev: "← Prev screen", cNext: "Next screen →",
-    cSummary: "Summary", cTemp: "Temp", cHum: "Humidity", cPres: "Pressure", cLight: "Light", cHeel: "Heel",
+    cSummary: "Summary", cTemp: "Temp", cHum: "Humidity", cPres: "Pressure", cLight: "Light", cHeel: "Tilt",
     cNear: "Someone is near · {0} m", cNobody: "Nobody around", cRadarIsOff: "Radar is off",
-    cClocks: "Clocks & reminders", cShip: "Ship time", cZone: "Clock change", cZoneSub: "when the time zone changes",
-    cClkSum: "ship time UTC{0}", cNext2: "next {0}", cRems: "Reminders", cNoRems: "No reminders yet",
+    cClocks: "Clocks & reminders", cShip: "Local", cZone: "Clock change", cZoneSub: "when the time zone changes",
+    cClkSum: "local UTC{0}", cNext2: "next {0}", cRems: "Reminders", cNoRems: "No reminders yet",
     rDay: "every day", rOnce: "once", rWd: "Mon–Fri", cAdd: "+ Add reminder", cSave: "Save",
     cRemPh: "What to remind", cRemDef: "Reminder", cEdit: "Edit", cHow: "Snooze for",
     cHowSub: "screen · vibration · ring · sound", cMin: "{0} min",
-    cSensors: "Sensors", cSensorsSub: "barograph, rolling, radar, GPS", cPresL: "Pressure, hPa", c3h: "{0} in 3 h",
-    c24: "−24 h", c12: "−12 h", cNow: "now", cHeelT: "Heel {0}° {1}", cStar: "to starboard", cPort: "to port", cUpright: "Upright",
-    cRoll: "rolling: ±{0}°, period {1} s", cTH: "Temperature / humidity", cRadar: "Radar",
+    cSensors: "Sensors", cSensorsSub: "barograph, tilt, radar, GPS", cPresL: "Pressure, hPa", c3h: "{0} in 3 h",
+    c24: "−24 h", c12: "−12 h", cNow: "now", cHeelT: "Tilt {0}°", cUpright: "Level",
+    cRoll: "swaying ±{0}°, period {1} s", cTH: "Temperature / humidity", cRadar: "Radar",
     cRadarSub: "turn off to save battery", cGpsSub: "turn off if not needed", cEnabled: "Enabled",
-    cGpsNo: "searching satellites…", cKn: "kn", cLx: "lx", cP: "S", cL: "P",
+    cGpsNo: "searching satellites…", cKn: "knots", cKmh: "km/h", cKnU: "kn", cLx: "lx", cSpeed: "GPS speed",
     cLed: "Lights & vibration", cLedSub: "7-LED ring, vibration motor", cRing: "Ring colour",
-    cFlash: "Flash when a file arrives", cNightL: "Night light", cNightLSub: "dim warm light at night",
+    cFxFile: "File arrived", cFxRem: "Alarm & reminders", cFxRemSub: "until you tap OK", fxFlash: "flash", fxPulse: "pulse", fxRun: "running light", fxOff: "off", cNightL: "Night light", cNightLSub: "dim warm light at night",
     cTestRing: "Test ring", cTestVibro: "Test vibration", cTested: "Sent to the cube",
     cScrSet: "Cube screen", cAuto: "Auto brightness", cAutoSub: "by the light sensor", cBright: "Brightness", cAutoV: "auto",
+    cModeH: "Cube mode", cStrict: "Strict", cCatMode: "With kitty", cMute: "🔕 Silent", cMuteSub: "no sounds, only screen, ring and vibration",
+    cTimeSrc: "Time comes from", srcGps: "GPS satellites", srcNtp: "the internet", srcRtc: "the board clock", srcPhone: "the phone", cPhoneTime: "Take from phone", cTimeSet: "Time taken from the phone",
+    cMelHint: "Own melodies: upload MP3 or WAV files to the “Мелодии” folder.", sndNone: "🔕 silent", sndB: "Melody {0}", sndOwn: "🎵 {0}",
+    cMain: "Main screen", cMainSub: "where to return when idle", cMainClock: "Clock", cNever: "never", cSec: "{0} s",
     cDim: "Dim when idle", cDimSub: "saves the AMOLED", cNight: "Night mode", cNightSub: "22:00–06:00, dim red",
     cRadarOff: "Turn off when nobody is near", cRadarOffSub: "by radar", cScrSum: "brightness {0}", cNightOn: "night mode",
-    cMascot: "Yakoryok", cMascotSub: "kitten mascot", cLater: "last",
-    cMascotTxt: "A living kitten on the screen: follows you by radar, falls asleep when nobody is around, reacts to rolling, new files and reminders. Drawn at the very end.",
-    sClock: "ship time", sOr: "or cat-cube.local", sHint: "KEY — QR code · PWR — screen", sHum: "humidity {0}% · {1} hPa",
+    cMascot: "Kitty", cMascotSub: "eyes, kitten, reactions", cLater: "last",
+    cMascotTxt: "Works in “With kitty” mode. Eye style and colour, how often the cat is happy or sly, reactions to touches and new files, falling asleep when nobody is around. Built at the very end.", cStrictOff: "Kitty is off in strict mode.",
+    sClock: "local", sOr: "or cat-cube.local", sQrWifi: "network {0} · password {1}", sHum: "humidity {0}% · {1} hPa",
     demo: "Demo mode: a preview of the page without the cube. Files are not sent anywhere."
   }
 };
@@ -740,7 +773,7 @@ var api = {
   ota: function (file, onProg) { return api.send("/api/ota", file, onProg); },
   cube: function () { return api.get("/api/cube"); },
   cubeSet: function (patch) { return api.post("/api/cube", JSON.stringify(patch), "application/json"); },
-  cubeCmd: function (c) { return api.post("/api/cube/cmd?do=" + enc(c)); }
+  cubeCmd: function (c) { return api.post("/api/cube/cmd?do=" + c); }
 };
 
 if (demo) (function () {
@@ -748,10 +781,12 @@ if (demo) (function () {
   var now = function () { return Math.floor(Date.now() / 1000); };
   var fs = { "": [
       { n: "Документы", d: true, s: 0, t: now() - 86400 },
+      { n: "Мелодии", d: true, s: 0, t: now() - 86000 },
       { n: "Crew list.xlsx", d: false, s: 48213, t: now() - 7200 },
       { n: "Noon report 28.11.pdf", d: false, s: 312480, t: now() - 3600 },
       { n: "image.jpg", d: false, s: 2480112, t: now() - 600 }
-    ], "Документы": [ { n: "Passage plan.docx", d: false, s: 120443, t: now() - 90000 } ] };
+    ], "Документы": [ { n: "Passage plan.docx", d: false, s: 120443, t: now() - 90000 } ],
+    "Мелодии": [ { n: "Моя мелодия.mp3", d: false, s: 48211, t: now() - 50000 } ] };
   var blobs = {}, recent = [], wifi = { mode: "sta", ssid: "ShipNet", ip: "192.168.1.57" }, boot = Date.now();
   function find(p) { var i = p.lastIndexOf("/"), dir = i < 0 ? "" : p.slice(0, i), n = p.slice(i + 1), a = fs[dir] || [];
     for (var k = 0; k < a.length; k++) if (a[k].n === n) return { dir: dir, arr: a, idx: k, it: a[k] }; return null; }
@@ -800,25 +835,26 @@ if (demo) (function () {
   };
   // Демо панели кота: датчики и настройки кубика
   var baro = []; for (var bi = 0; bi < 25; bi++) baro.push(1011.4 + 1.6 * Math.sin(bi / 4.2 - 1.2) + bi * 0.04);
-  var cube = { zone: 2, snooze: 5, rem: [
-      { id: 1, t: "09:59", x: "Записать показания GPS", r: "day", on: true },
-      { id: 2, t: "11:55", x: "Сбросить дистанцию", r: "day", on: true },
-      { id: 3, t: "07:30", x: "Подъём", r: "wd", on: false } ],
-    s: { temp: 22.4, hum: 48, pres: 1013.2, trend: 1.8, lux: 320, heel: 3.5, roll: { amp: 6, per: 9 },
+  var cube = { zone: 2, snooze: 5, mode: "strict", mute: false, time: { src: "gps" }, units: { speed: "kmh" }, rem: [
+      { id: 1, t: "09:59", x: "Записать показания GPS", r: "day", on: true, snd: "b1" },
+      { id: 2, t: "11:55", x: "Сбросить дистанцию", r: "day", on: true, snd: "b2" },
+      { id: 3, t: "07:30", x: "Подъём", r: "wd", on: false, snd: "own:Моя мелодия.mp3" } ],
+    s: { temp: 22.4, hum: 48, pres: 1013.2, trend: 1.8, lux: 320, heel: 3.5, pitch: -1.2, roll: { amp: 6, per: 9 },
       radar: { on: true, near: true, dist: 1.2 }, gps: { on: true, fix: true, lat: 25.7743, lon: -80.1937, sog: 11.8 }, baro: baro },
-    led: { color: "#4f8cff", flash: true, night: false },
-    scr: { page: 0, pages: 3, auto: false, br: 70, dim: 3, night: true, radarOff: false } };
+    led: { color: "#4f8cff", fileFx: "flash", remFx: "pulse", night: false },
+    scr: { page: 0, pages: 3, main: "clock", auto: false, br: 70, dim: 180, night: true, radarOff: false } };
   function deep(o) { return JSON.parse(JSON.stringify(o)); }
   function mergeIn(a, b) { Object.keys(b).forEach(function (k) {
     if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") mergeIn(a[k], b[k]); else a[k] = b[k]; }); return a; }
   api.cube = function () {
     var s = cube.s, w = Math.sin(Date.now() / 4000);
-    s.heel = Math.round((3.5 + 2.5 * w) * 10) / 10; s.lux = 300 + Math.round(40 * Math.random());
+    s.heel = Math.round((3.5 + 2.5 * w) * 10) / 10; s.pitch = Math.round((-1.2 + 0.8 * Math.cos(Date.now() / 5000)) * 10) / 10; s.lux = 300 + Math.round(40 * Math.random());
     s.radar.dist = Math.round((1.1 + 0.3 * Math.random()) * 10) / 10;
     return wait(120, deep(cube));
   };
   api.cubeSet = function (p) { mergeIn(cube, JSON.parse(JSON.stringify(p))); return wait(150, deep(cube)); };
   api.cubeCmd = function (c) {
+    if (c.indexOf("settime") === 0) cube.time.src = "phone";
     if (c === "next") cube.scr.page = (cube.scr.page + 1) % cube.scr.pages;
     if (c === "prev") cube.scr.page = (cube.scr.page + cube.scr.pages - 1) % cube.scr.pages;
     return wait(150, deep(cube));
@@ -1158,8 +1194,8 @@ $("otaIn").onchange = function () {
 };
 
 /* ---------- панель кота ---------- */
-var cp = { d: null, live: false, at: 0, edit: null, busy: false };
-var RING = ["#4f8cff", "#3fb950", "#f0b429", "#f85149", "#a371f7", "#ffffff"], DIMS = [1, 3, 5, 10, 30], SNZ = [1, 5, 10, 15, 30];
+var cp = { d: null, live: false, at: 0, edit: null, busy: false, pend: 0 };
+var RING = ["#4f8cff", "#3fb950", "#f0b429", "#f85149", "#a371f7", "#ffffff"], DIMS = [5, 15, 30, 60, 180, 300, 600, 1800, 0], SNZ = [1, 5, 10, 15, 30];
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function zs(z) { return (z >= 0 ? "+" : "−") + Math.abs(z); }
 function zNow(z) { var d = new Date(Date.now() + z * 3600000); return { h: d.getUTCHours(), m: d.getUTCMinutes(), wd: d.getUTCDay(), d: d }; }
@@ -1170,15 +1206,16 @@ function mergeLocal(a, b) { Object.keys(b).forEach(function (k) {
   if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") mergeLocal(a[k], b[k]); else a[k] = b[k]; }); }
 function loadCat() {
   if (cp.busy) return; cp.busy = true;
-  api.cube().then(function (d) { cp.d = d; cp.live = true; cp.at = Date.now(); })
+  api.cube().then(function (d) { if (!cp.pend) cp.d = d; cp.live = true; cp.at = Date.now(); })
     .catch(function () { cp.d = null; cp.live = false; })
     .then(function () { cp.busy = false; renderCat(); });
 }
 function setCat(patch) {
   if (!cp.live) return;
-  mergeLocal(cp.d, patch); renderCat();
-  api.cubeSet(patch).then(function (d) { if (d && d.scr) cp.d = d; cp.at = Date.now(); renderCat(); })
-    .catch(function (e) { toast(t("error", e.message)); loadCat(); });
+  mergeLocal(cp.d, patch); renderCat(); cp.pend++;
+  // ответ кубика применяем только когда все быстрые нажатия уже отправлены
+  api.cubeSet(patch).then(function (d) { cp.pend--; if (d && d.scr && !cp.pend) cp.d = d; cp.at = Date.now(); renderCat(); })
+    .catch(function (e) { cp.pend--; toast(t("error", e.message)); loadCat(); });
 }
 function untilMin(r, now) {
   var rm = +r.t.slice(0, 2) * 60 + +r.t.slice(3, 5), nm = now.h * 60 + now.m;
@@ -1199,9 +1236,10 @@ function dm(v, pos, neg, w) {
   return ds + "°" + (m < 10 ? "0" : "") + m.toFixed(1) + "′ " + (v >= 0 ? pos : neg);
 }
 function cubeScreen() {
-  var d = cp.d, b = st && st.batt, top = '<div class="st"><span>' + esc(st ? (st.mode === "ap" ? st.ap : st.ssid || "") : "") + "</span><span>" +
-    (b && b.ok && b.present ? b.pct + "%" : "") + "</span></div>";
-  var page = cp.live ? d.scr.page : -1;
+  var d = cp.d, b = st && st.batt, mute = cp.live && d.mute ? '<span class="mute">🔕</span>' : "";
+  var top = '<div class="st"><span>' + esc(st ? (st.mode === "ap" ? st.ap : st.ssid || "") : "") + "</span><span>" +
+    (b && b.ok && b.present ? b.pct + "%" : "") + mute + "</span></div>";
+  var page = cp.live ? d.scr.page : 2;
   if (page === 0) {
     var now = zNow(d.zone), u = zNow(0), s = d.s, r = nextRem(d, now);
     return top + '<div class="cl">' + hm(now) + '</div><div class="cs">' + esc(t("sClock")) + " · UTC " + hm(u) + "</div>" +
@@ -1211,12 +1249,16 @@ function cubeScreen() {
   if (page === 1) {
     var s1 = d.s;
     return top + '<div class="cl">' + n1(s1.temp) + '°</div><div class="cs">' + esc(t("sHum", s1.hum, n1(s1.pres))) + "</div>" +
-      '<div class="cw">' + esc(t("cHeel")) + " " + n1(Math.abs(s1.heel)) + "° " + esc(s1.heel >= 0 ? t("cP") : t("cL")) + "</div>";
+      '<div class="cw">' + esc(t("cHeelT", n1(tiltOf(s1)))) + "</div>";
   }
-  var ip = st ? (st.mode === "ap" ? "192.168.4.1" : st.ip || "…") : "…";
-  return top + '<div class="cs">CAT CUBE</div><div class="ip">' + esc(ip) + '</div><div class="cs">' + esc(t("sOr")) + "</div>" +
-    '<div class="cn gray">' + esc(t("sHint")) + "</div>";
+  // экран адреса: только QR, IP под ним и маленькие часы сверху
+  var ap = st && st.mode === "ap", ip = st ? (ap ? "192.168.4.1" : st.ip || "…") : "…";
+  var clock = cp.live ? hm(zNow(d.zone)) : hm(zNow(0)) + " UTC";
+  var qrText = ap ? "WIFI:T:WPA;S:" + st.ap + ";;" : "http://" + ip + "/";
+  return '<div class="tm">' + clock + mute + '</div><div class="qr">' + fakeQr(qrText) + '</div><div class="ipb">' + esc(ip) + "</div>" +
+    (ap ? '<div class="cs">' + esc(t("sQrWifi", st.ap, "cube1234")) + "</div>" : "");
 }
+function tiltOf(s) { return Math.sqrt(s.heel * s.heel + (s.pitch || 0) * (s.pitch || 0)); }
 function renderCat() {
   if (screen !== "cat") return;
   var d = cp.d, live = cp.live && !!d;
@@ -1243,7 +1285,7 @@ function renderCat() {
   $("cpH").innerHTML = s.hum + "<i>%</i>";
   $("cpP").innerHTML = Math.round(s.pres) + "<i>" + arrow(s.trend) + "</i>";
   $("cpL").innerHTML = s.lux + "<i> " + esc(t("cLx")) + "</i>";
-  $("cpK").innerHTML = n1(Math.abs(s.heel)) + "<i>° " + esc(s.heel >= 0 ? t("cP") : t("cL")) + "</i>";
+  $("cpK").innerHTML = n1(tiltOf(s)) + "<i>°</i>";
   var rad = $("cpRadar"), near = s.radar.on && s.radar.near;
   rad.classList.remove("hidden"); rad.classList.toggle("no", !near);
   rad.lastChild.textContent = !s.radar.on ? t("cRadarIsOff") : near ? t("cNear", n1(s.radar.dist)) : t("cNobody");
@@ -1253,7 +1295,7 @@ function renderCat() {
   var rep = { day: t("rDay"), once: t("rOnce"), wd: t("rWd") };
   $("cpRems").innerHTML = rems.length ? rems.map(function (x) {
     return '<div class="cp-rem' + (x.on ? "" : " off") + '"><b class="t">' + esc(x.t) + '</b><button class="tx" data-ed="' + x.id + '">' + esc(x.x) +
-      "<small>" + esc(rep[x.r] || "") + '</small></button><button class="cp-sw' + (x.on ? " on" : "") + '" data-rem="' + x.id + '" aria-label="on/off"></button></div>';
+      "<small>" + esc((rep[x.r] || "") + " · " + sndName(x.snd)) + '</small></button><button class="cp-sw' + (x.on ? " on" : "") + '" data-rem="' + x.id + '" aria-label="on/off"></button></div>';
   }).join("") : '<p class="hint">' + esc(t("cNoRems")) + "</p>";
   $("cpSnz").textContent = t("cMin", d.snooze);
   // датчики
@@ -1264,14 +1306,15 @@ function renderCat() {
   var pts = bv.map(function (v, i) { return (i * 300 / Math.max(bv.length - 1, 1)).toFixed(1) + " " + (35 - (v - mid) / rg * 50).toFixed(1); });
   $("cpBaroL").setAttribute("d", pts.length ? "M" + pts.join(" L") : "");
   $("cpBaroA").setAttribute("d", pts.length ? "M" + pts.join(" L") + " L300 70 L0 70Z" : "");
-  $("cpShipG").setAttribute("transform", "rotate(" + s.heel + " 46 30)");
-  $("cpHeelT").textContent = Math.abs(s.heel) < 0.3 ? t("cUpright") : t("cHeelT", n1(Math.abs(s.heel)), s.heel >= 0 ? t("cStar") : t("cPort"));
+  var bx = Math.max(-20, Math.min(20, -s.heel * 2.5)), by = Math.max(-20, Math.min(20, -(s.pitch || 0) * 2.5));
+  $("cpBubble").setAttribute("cx", (32 + bx).toFixed(1)); $("cpBubble").setAttribute("cy", (32 + by).toFixed(1));
+  $("cpHeelT").textContent = tiltOf(s) < 0.3 ? t("cUpright") : t("cHeelT", n1(tiltOf(s)));
   $("cpRoll").textContent = s.roll ? t("cRoll", s.roll.amp, s.roll.per) : "";
   $("cpKvTH").textContent = n1(s.temp) + " °C · " + s.hum + " %";
   $("cpKvL").textContent = s.lux + " " + t("cLx");
   $("cpKvR").textContent = rad.lastChild.textContent;
   var g = s.gps;
-  $("cpKvG").textContent = !g.on ? "—" : !g.fix ? t("cGpsNo") : dm(g.lat, "N", "S", 2) + " · " + dm(g.lon, "E", "W", 3) + " · " + n1(g.sog) + " " + t("cKn");
+  $("cpKvG").textContent = !g.on ? "—" : !g.fix ? t("cGpsNo") : dm(g.lat, "N", "S", 2) + " · " + dm(g.lon, "E", "W", 3) + " · " + (d.units && d.units.speed === "kn" ? n1(g.sog) + " " + t("cKnU") : Math.round(g.sog * 1.852) + " " + t("cKmh"));
   // переключатели
   document.querySelectorAll("#cat [data-k]").forEach(function (el) { el.classList.toggle("on", !!getk(d, el.getAttribute("data-k"))); });
   $("cpColors").innerHTML = RING.map(function (c) {
@@ -1281,8 +1324,51 @@ function renderCat() {
   if (document.activeElement !== br) br.value = d.scr.br;
   br.disabled = !!d.scr.auto;
   $("cpBrV").textContent = d.scr.auto ? t("cAutoV") : br.value + "%";
-  $("cpDim").textContent = t("cMin", d.scr.dim);
+  $("cpDim").textContent = fmtDim(d.scr.dim);
+  function seg(id, v) { document.querySelectorAll("#" + id + " [data-v]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); }
+  seg("cpMode", d.mode || "strict"); seg("cpMain", d.scr.main || "clock"); seg("cpUnit", (d.units && d.units.speed) || "kmh");
+  var src = d.time && d.time.src;
+  $("cpSrc").textContent = src ? t({ gps: "srcGps", ntp: "srcNtp", rtc: "srcRtc", phone: "srcPhone" }[src] || "srcRtc") : "—";
+  document.querySelectorAll("#cat [data-fx]").forEach(function (el) {
+    if (el === document.activeElement) return;
+    el.innerHTML = FX.map(function (f) { return '<option value="' + f + '">' + esc(t(FXK[f])) + "</option>"; }).join("");
+    el.value = getk(d, el.getAttribute("data-fx")) || "off";
+  });
+  var strict = (d.mode || "strict") === "strict";
+  $("cpCatSec").classList.toggle("cp-dim", strict);
+  if (strict) $("cpCatSec").open = false;
   $("cpScrSum").textContent = t("cScrSum", d.scr.auto ? t("cAutoV") : d.scr.br + "%") + (d.scr.night ? " · " + t("cNightOn") : "");
+}
+function fmtDim(v) { return !v ? t("cNever") : v < 60 ? t("cSec", v) : t("cMin", v / 60); }
+var FX = ["flash", "pulse", "run", "off"], FXK = { flash: "fxFlash", pulse: "fxPulse", run: "fxRun", off: "fxOff" };
+var ownMel = [];
+function sndName(v) {
+  if (!v || v === "none") return t("sndNone");
+  if (v.indexOf("own:") === 0) return t("sndOwn", v.slice(4).replace(/\.[^.]+$/, ""));
+  return t("sndB", v.slice(1));
+}
+function loadMel() {
+  return api.list("Мелодии").then(function (r) {
+    ownMel = (r.items || []).filter(function (x) { return !x.d && /\.(mp3|wav)$/i.test(x.n); }).map(function (x) { return x.n; });
+  }).catch(function () { ownMel = []; });
+}
+function fillSnd(cur) {
+  var opts = ["b1", "b2", "b3"].concat(ownMel.map(function (n) { return "own:" + n; })).concat(["none"]);
+  if (cur && opts.indexOf(cur) < 0) opts.splice(opts.length - 1, 0, cur);
+  $("cpASnd").innerHTML = opts.map(function (v) { return '<option value="' + esc(v) + '">' + esc(sndName(v)) + "</option>"; }).join("");
+  $("cpASnd").value = cur || "b1";
+}
+function fakeQr(text) {
+  // имитация QR для превью (настоящий рисует сам кубик)
+  var n = 25, h = 2166136261, i, x, y, r = "";
+  for (i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  function rnd() { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }
+  function finder(fx, fy) { return '<rect x="' + fx + '" y="' + fy + '" width="7" height="7"/><rect x="' + (fx + 1) + '" y="' + (fy + 1) + '" width="5" height="5" fill="#fff"/><rect x="' + (fx + 2) + '" y="' + (fy + 2) + '" width="3" height="3"/>'; }
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    if ((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) continue;
+    if (rnd() < 0.5) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+  }
+  return '<svg viewBox="0 0 25 25" shape-rendering="crispEdges">' + r + finder(0, 0) + finder(18, 0) + finder(0, 18) + "</svg>";
 }
 function stepIn(list, v, dir) { var i = list.indexOf(v); if (i < 0) i = 0; i = Math.max(0, Math.min(list.length - 1, i + dir)); return list[i]; }
 $("catBtn").onclick = function () { show("cat"); };
@@ -1294,6 +1380,14 @@ $("cpSm").onclick = function () { if (cp.live) setCat({ snooze: stepIn(SNZ, cp.d
 $("cpSp").onclick = function () { if (cp.live) setCat({ snooze: stepIn(SNZ, cp.d.snooze, 1) }); };
 $("cpDm").onclick = function () { if (cp.live) setCat({ scr: { dim: stepIn(DIMS, cp.d.scr.dim, -1) } }); };
 $("cpDp").onclick = function () { if (cp.live) setCat({ scr: { dim: stepIn(DIMS, cp.d.scr.dim, 1) } }); };
+function segClick(id, key) { $(id).onclick = function (e) { var b = e.target.closest("[data-v]"); if (b && cp.live) setCat(patchk(key, b.getAttribute("data-v"))); }; }
+segClick("cpMode", "mode"); segClick("cpMain", "scr.main"); segClick("cpUnit", "units.speed");
+$("cat").addEventListener("change", function (e) { var el = e.target.closest("[data-fx]"); if (el && cp.live) { var k = el.getAttribute("data-fx"); el.blur(); setCat(patchk(k, el.value)); } });
+$("cpPhoneTime").onclick = function () {
+  if (!cp.live) return;
+  api.cubeCmd("settime&t=" + Math.floor(Date.now() / 1000)).then(function (d) { if (d && d.scr) cp.d = d; toast(t("cTimeSet")); renderCat(); })
+    .catch(function (e) { toast(t("error", e.message)); });
+};
 $("cpBr").oninput = function () { $("cpBrV").textContent = this.value + "%"; };
 $("cpBr").onchange = function () { setCat({ scr: { br: +this.value } }); };
 $("cat").addEventListener("click", function (e) {
@@ -1301,18 +1395,19 @@ $("cat").addEventListener("click", function (e) {
   var c = e.target.closest("[data-cmd]"); if (c && cp.live) { api.cubeCmd(c.getAttribute("data-cmd")).then(function () { toast(t("cTested")); }).catch(function (er) { toast(t("error", er.message)); }); }
 });
 $("cpColors").onclick = function (e) { var b = e.target.closest("[data-c]"); if (b) setCat({ led: { color: b.getAttribute("data-c") } }); };
-function remList() { return (cp.d.rem || []).map(function (x) { return { id: x.id, t: x.t, x: x.x, r: x.r, on: x.on }; }); }
+function remList() { return (cp.d.rem || []).map(function (x) { return { id: x.id, t: x.t, x: x.x, r: x.r, on: x.on, snd: x.snd }; }); }
 function openAdd(r) {
   cp.edit = r ? r.id : null;
   $("cpATime").value = r ? r.t : "12:00"; $("cpAText").value = r ? r.x : ""; $("cpARep").value = r ? r.r : "day";
+  fillSnd(r ? r.snd : "b1"); loadMel().then(function () { fillSnd($("cpASnd").value); });
   $("cpAdd").classList.remove("hidden"); $("cpAText").focus();
 }
 $("cpAOpen").onclick = function () { if ($("cpAdd").classList.contains("hidden")) openAdd(null); else $("cpAdd").classList.add("hidden"); };
 $("cpASave").onclick = function () {
   var tm = $("cpATime").value; if (!/^\d\d:\d\d$/.test(tm)) return $("cpATime").focus();
-  var x = $("cpAText").value.trim() || t("cRemDef"), rep = $("cpARep").value, list = remList(), id = cp.edit;
-  if (id != null) list.forEach(function (r) { if (r.id === id) { r.t = tm; r.x = x; r.r = rep; r.on = true; } });
-  else { id = 1; list.forEach(function (r) { if (r.id >= id) id = r.id + 1; }); list.push({ id: id, t: tm, x: x, r: rep, on: true }); }
+  var x = $("cpAText").value.trim() || t("cRemDef"), rep = $("cpARep").value, snd = $("cpASnd").value || "b1", list = remList(), id = cp.edit;
+  if (id != null) list.forEach(function (r) { if (r.id === id) { r.t = tm; r.x = x; r.r = rep; r.on = true; r.snd = snd; } });
+  else { id = 1; list.forEach(function (r) { if (r.id >= id) id = r.id + 1; }); list.push({ id: id, t: tm, x: x, r: rep, on: true, snd: snd }); }
   setCat({ rem: list }); $("cpAdd").classList.add("hidden"); cp.edit = null;
 };
 $("cpRems").onclick = function (e) {
