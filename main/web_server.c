@@ -1,0 +1,657 @@
+// Веб-сервер кубика: страница обмена файлами, настройка Wi-Fi, обновление прошивки.
+#include "web_server.h"
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <dirent.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
+#include "esp_http_server.h"
+#include "esp_log.h"
+#include "esp_ota_ops.h"
+#include "esp_app_format.h"
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#include "cJSON.h"
+#include "app_state.h"
+#include "storage.h"
+#include "wifi_mgr.h"
+
+static const char *TAG = "web";
+
+extern const char index_html_start[] asm("_binary_index_html_start");
+extern const char index_html_end[]   asm("_binary_index_html_end");
+
+#define IO_BUF_SIZE   (16 * 1024)
+#define PATH_MAX_LEN  512
+#define RECENT_MAX    12
+#define RECENT_KEEP_S 180     // «Только что получено» хранится 3 минуты
+
+typedef struct {
+    char path[200];           // путь относительно корня
+    uint32_t size;
+    uint32_t at_ms;
+} recent_t;
+
+static httpd_handle_t s_server = NULL;
+static recent_t s_recent[RECENT_MAX];
+static int s_recent_n = 0;
+static SemaphoreHandle_t s_recent_lock;
+
+/* ------------------------------------------------------------------ утилиты */
+
+static void url_decode(char *s)
+{
+    char *o = s;
+    for (; *s; s++) {
+        if (*s == '%' && isxdigit((unsigned char)s[1]) && isxdigit((unsigned char)s[2])) {
+            char h[3] = { s[1], s[2], 0 };
+            *o++ = (char)strtol(h, NULL, 16);
+            s += 2;
+        } else if (*s == '+') {
+            *o++ = ' ';
+        } else {
+            *o++ = *s;
+        }
+    }
+    *o = 0;
+}
+
+// Достать параметр из строки запроса (с декодированием). true если найден.
+static bool get_param(httpd_req_t *req, const char *key, char *out, size_t size)
+{
+    out[0] = 0;
+    size_t ql = httpd_req_get_url_query_len(req);
+    if (ql == 0) return false;
+    char *q = malloc(ql + 1);
+    if (!q) return false;
+    bool ok = false;
+    if (httpd_req_get_url_query_str(req, q, ql + 1) == ESP_OK &&
+        httpd_query_key_value(q, key, out, size) == ESP_OK) {
+        url_decode(out);
+        ok = true;
+    }
+    free(q);
+    return ok;
+}
+
+// Проверка относительного пути: без "..", без "\\", без управляющих символов
+static bool rel_path_ok(const char *rel)
+{
+    if (strstr(rel, "..") || strchr(rel, '\\')) return false;
+    for (const unsigned char *p = (const unsigned char *)rel; *p; p++) if (*p < 0x20) return false;
+    return true;
+}
+
+// Полный путь из относительного. rel может начинаться с "/" или быть пустым (корень).
+static bool full_path(const char *rel, char *out, size_t size)
+{
+    if (!storage_root() || !rel_path_ok(rel)) return false;
+    while (*rel == '/') rel++;
+    int n = snprintf(out, size, "%s%s%s", storage_root(), *rel ? "/" : "", rel);
+    if (n <= 0 || n >= (int)size) return false;
+    size_t l = strlen(out);
+    while (l > 1 && out[l - 1] == '/') out[--l] = 0;     // без "/" в конце
+    return true;
+}
+
+// Имя файла: убрать символы, запрещённые в FAT, и путь (если браузер прислал)
+static void clean_name(char *name)
+{
+    char *slash = strrchr(name, '/');
+    if (slash) memmove(name, slash + 1, strlen(slash + 1) + 1);
+    for (char *p = name; *p; p++) {
+        unsigned char c = (unsigned char)*p;
+        if (c < 0x20 || strchr("\\:*?\"<>|", c)) *p = '_';
+    }
+    // точки и пробелы в начале/конце FAT не любит
+    while (name[0] == '.' || name[0] == ' ') memmove(name, name + 1, strlen(name));
+    size_t l = strlen(name);
+    while (l && (name[l - 1] == ' ' || name[l - 1] == '.')) name[--l] = 0;
+    if (!name[0]) strcpy(name, "file");
+}
+
+static bool exists(const char *p)
+{
+    struct stat st;
+    return stat(p, &st) == 0;
+}
+
+static esp_err_t send_json(httpd_req_t *req, cJSON *root)
+{
+    char *s = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    if (!s) return httpd_resp_send_500(req);
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t r = httpd_resp_sendstr(req, s);
+    free(s);
+    return r;
+}
+
+static esp_err_t send_err(httpd_req_t *req, const char *status, const char *msg)
+{
+    httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    char buf[200];
+    snprintf(buf, sizeof(buf), "{\"error\":\"%s\"}", msg);
+    return httpd_resp_sendstr(req, buf);
+}
+
+static esp_err_t send_ok(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, "{\"ok\":true}");
+}
+
+static void recent_add(const char *rel, uint32_t size)
+{
+    xSemaphoreTake(s_recent_lock, portMAX_DELAY);
+    if (s_recent_n == RECENT_MAX) {
+        memmove(&s_recent[0], &s_recent[1], sizeof(recent_t) * (RECENT_MAX - 1));
+        s_recent_n--;
+    }
+    recent_t *r = &s_recent[s_recent_n++];
+    strlcpy(r->path, rel, sizeof(r->path));
+    r->size = size;
+    r->at_ms = app_millis();
+    xSemaphoreGive(s_recent_lock);
+}
+
+/* ------------------------------------------------------------------ страницы */
+
+static esp_err_t h_index(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, index_html_start, index_html_end - index_html_start - 1);
+}
+
+static const char *mode_name(net_mode_t m)
+{
+    switch (m) {
+    case NET_CONNECTED:  return "sta";
+    case NET_SETUP_AP:   return "ap";
+    case NET_CONNECTING: return "connecting";
+    default:             return "starting";
+    }
+}
+
+static esp_err_t h_status(httpd_req_t *req)
+{
+    app_state_t st;
+    app_state_get(&st);
+    const esp_app_desc_t *d = esp_app_get_description();
+    cJSON *r = cJSON_CreateObject();
+    cJSON_AddStringToObject(r, "name", "Cat Cube");
+    cJSON_AddStringToObject(r, "ver", d->version);
+    cJSON_AddStringToObject(r, "mode", mode_name(st.mode));
+    cJSON_AddStringToObject(r, "ssid", st.ssid);
+    cJSON_AddStringToObject(r, "ip", st.ip);
+    cJSON_AddStringToObject(r, "ap", st.ap_ssid);
+    cJSON_AddNumberToObject(r, "rssi", st.rssi);
+    cJSON_AddNumberToObject(r, "uptime", app_millis() / 1000);
+    cJSON *b = cJSON_AddObjectToObject(r, "batt");
+    cJSON_AddBoolToObject(b, "ok", st.pmu_ok);
+    cJSON_AddBoolToObject(b, "present", st.batt_present);
+    cJSON_AddNumberToObject(b, "pct", st.batt_percent);
+    cJSON_AddNumberToObject(b, "mv", st.batt_mv);
+    cJSON_AddBoolToObject(b, "chg", st.charging);
+    cJSON_AddBoolToObject(b, "usb", st.usb_power);
+    cJSON *s = cJSON_AddObjectToObject(r, "storage");
+    cJSON_AddBoolToObject(s, "ok", st.storage_ok);
+    cJSON_AddBoolToObject(s, "sd", st.storage_sd);
+    cJSON_AddNumberToObject(s, "total", (double)st.storage_total);
+    cJSON_AddNumberToObject(s, "free", (double)st.storage_free);
+
+    cJSON *rec = cJSON_AddArrayToObject(r, "recent");
+    uint32_t now = app_millis();
+    xSemaphoreTake(s_recent_lock, portMAX_DELAY);
+    for (int i = s_recent_n - 1; i >= 0; i--) {
+        uint32_t age = (now - s_recent[i].at_ms) / 1000;
+        if (age > RECENT_KEEP_S) continue;
+        cJSON *it = cJSON_CreateObject();
+        cJSON_AddStringToObject(it, "path", s_recent[i].path);
+        cJSON_AddNumberToObject(it, "size", s_recent[i].size);
+        cJSON_AddNumberToObject(it, "age", age);
+        cJSON_AddItemToArray(rec, it);
+    }
+    xSemaphoreGive(s_recent_lock);
+    cJSON_AddNumberToObject(r, "recentKeep", RECENT_KEEP_S);
+    return send_json(req, r);
+}
+
+/* ------------------------------------------------------------------ файлы */
+
+static esp_err_t h_list(httpd_req_t *req)
+{
+    char rel[256], dir[PATH_MAX_LEN], fp[PATH_MAX_LEN];
+    get_param(req, "path", rel, sizeof(rel));
+    if (!full_path(rel, dir, sizeof(dir))) return send_err(req, "400 Bad Request", "bad path");
+    DIR *d = opendir(dir);
+    if (!d) return send_err(req, "404 Not Found", "no folder");
+    cJSON *r = cJSON_CreateObject();
+    cJSON_AddStringToObject(r, "path", rel);
+    cJSON *arr = cJSON_AddArrayToObject(r, "items");
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        if (e->d_name[0] == '.') continue;              // скрытые и недогруженные (.part)
+        if (snprintf(fp, sizeof(fp), "%s/%s", dir, e->d_name) >= (int)sizeof(fp)) continue;
+        struct stat st;
+        if (stat(fp, &st) != 0) continue;
+        cJSON *it = cJSON_CreateObject();
+        cJSON_AddStringToObject(it, "n", e->d_name);
+        cJSON_AddBoolToObject(it, "d", S_ISDIR(st.st_mode));
+        cJSON_AddNumberToObject(it, "s", (double)st.st_size);
+        cJSON_AddNumberToObject(it, "t", (double)st.st_mtime);
+        cJSON_AddItemToArray(arr, it);
+        taskYIELD();
+    }
+    closedir(d);
+    return send_json(req, r);
+}
+
+static void content_type_for(const char *name, char *out, size_t size)
+{
+    const char *ext = strrchr(name, '.');
+    const char *t = "application/octet-stream";
+    if (ext) {
+        static const char *map[][2] = {
+            {".jpg", "image/jpeg"}, {".jpeg", "image/jpeg"}, {".png", "image/png"}, {".gif", "image/gif"},
+            {".webp", "image/webp"}, {".heic", "image/heic"}, {".bmp", "image/bmp"},
+            {".mp4", "video/mp4"}, {".mov", "video/quicktime"}, {".mp3", "audio/mpeg"}, {".m4a", "audio/mp4"},
+            {".pdf", "application/pdf"}, {".txt", "text/plain; charset=utf-8"},
+            {".htm", "text/html; charset=utf-8"}, {".html", "text/html; charset=utf-8"},
+        };
+        for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
+            if (!strcasecmp(ext, map[i][0])) { t = map[i][1]; break; }
+        }
+    }
+    strlcpy(out, t, size);
+}
+
+// GET /api/file?path=...&dl=1 — скачать (dl=1) или открыть в браузере
+static esp_err_t h_file(httpd_req_t *req)
+{
+    char rel[256], fp[PATH_MAX_LEN], dl[4];
+    get_param(req, "path", rel, sizeof(rel));
+    bool download = get_param(req, "dl", dl, sizeof(dl)) && dl[0] == '1';
+    if (!rel[0] || !full_path(rel, fp, sizeof(fp))) return send_err(req, "400 Bad Request", "bad path");
+    struct stat st;
+    if (stat(fp, &st) != 0 || S_ISDIR(st.st_mode)) return send_err(req, "404 Not Found", "no file");
+    FILE *f = fopen(fp, "rb");
+    if (!f) return send_err(req, "500 Internal Server Error", "open failed");
+
+    const char *name = strrchr(fp, '/') ? strrchr(fp, '/') + 1 : fp;
+    char ctype[48];
+    content_type_for(name, ctype, sizeof(ctype));
+    httpd_resp_set_type(req, download ? "application/octet-stream" : ctype);
+
+    // Content-Disposition: ASCII-запасное имя + настоящее имя в UTF-8 (для кириллицы)
+    char *cd = malloc(1024);
+    if (cd) {
+        char ascii[100];
+        size_t j = 0;
+        for (const char *p = name; *p && j < sizeof(ascii) - 1; p++) {
+            unsigned char c = (unsigned char)*p;
+            ascii[j++] = (c >= 0x20 && c < 0x7F && c != '"' && c != '\\') ? c : '_';
+        }
+        ascii[j] = 0;
+        int n = snprintf(cd, 1024, "%s; filename=\"%s\"; filename*=UTF-8''", download ? "attachment" : "inline", ascii);
+        for (const unsigned char *p = (const unsigned char *)name; *p && n < 1000; p++) {
+            if (isalnum(*p) || strchr("-._~", *p)) cd[n++] = *p;
+            else n += snprintf(cd + n, 1024 - n, "%%%02X", *p);
+        }
+        cd[n] = 0;
+        httpd_resp_set_hdr(req, "Content-Disposition", cd);
+    }
+    char len[24];
+    snprintf(len, sizeof(len), "%ld", (long)st.st_size);
+    httpd_resp_set_hdr(req, "Content-Length", len);   // браузер покажет прогресс скачивания
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+
+    char *buf = heap_caps_malloc(IO_BUF_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    esp_err_t ret = ESP_OK;
+    if (!buf) {
+        ret = ESP_ERR_NO_MEM;
+    } else {
+        size_t n;
+        while ((n = fread(buf, 1, IO_BUF_SIZE, f)) > 0) {
+            if (httpd_resp_send_chunk(req, buf, n) != ESP_OK) { ret = ESP_FAIL; break; }
+        }
+        if (ret == ESP_OK) httpd_resp_send_chunk(req, NULL, 0);
+    }
+    fclose(f);
+    free(buf);
+    free(cd);
+    return ret;
+}
+
+// POST /api/upload?path=папка&name=имя — тело запроса = содержимое файла
+static esp_err_t h_upload(httpd_req_t *req)
+{
+    char rel[256], name[160], dir[PATH_MAX_LEN], dst[PATH_MAX_LEN], tmp[PATH_MAX_LEN];
+    get_param(req, "path", rel, sizeof(rel));
+    if (!get_param(req, "name", name, sizeof(name)) || !name[0]) return send_err(req, "400 Bad Request", "no name");
+    clean_name(name);
+    if (!full_path(rel, dir, sizeof(dir))) return send_err(req, "400 Bad Request", "bad path");
+
+    // Свободное место
+    storage_update_usage();
+    app_state_t st;
+    app_state_get(&st);
+    if ((uint64_t)req->content_len + 64 * 1024 > st.storage_free) return send_err(req, "507 Insufficient Storage", "no space");
+
+    // Если такое имя уже есть: "image.jpg" -> "image (1).jpg"
+    char base[160], ext[40] = "";
+    strlcpy(base, name, sizeof(base));
+    char *dot = strrchr(base, '.');
+    if (dot && dot != base && strlen(dot) < sizeof(ext)) { strlcpy(ext, dot, sizeof(ext)); *dot = 0; }
+    if (snprintf(dst, sizeof(dst), "%s/%s", dir, name) >= (int)sizeof(dst)) return send_err(req, "400 Bad Request", "long name");
+    for (int i = 1; exists(dst) && i < 1000; i++) {
+        snprintf(name, sizeof(name), "%s (%d)%s", base, i, ext);
+        snprintf(dst, sizeof(dst), "%s/%s", dir, name);
+    }
+    snprintf(tmp, sizeof(tmp), "%s/.%s.part", dir, name);
+
+    FILE *f = fopen(tmp, "wb");
+    if (!f) return send_err(req, "500 Internal Server Error", "create failed");
+    char *buf = heap_caps_malloc(IO_BUF_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!buf) { fclose(f); unlink(tmp); return send_err(req, "500 Internal Server Error", "no memory"); }
+
+    size_t left = req->content_len;
+    bool fail = false;
+    int timeouts = 0;
+    while (left > 0) {
+        int n = httpd_req_recv(req, buf, left < IO_BUF_SIZE ? left : IO_BUF_SIZE);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < 5) continue;
+        if (n <= 0) { fail = true; break; }
+        timeouts = 0;
+        if (fwrite(buf, 1, n, f) != (size_t)n) { fail = true; break; }
+        left -= n;
+    }
+    free(buf);
+    fclose(f);
+    if (fail) {
+        unlink(tmp);
+        ESP_LOGW(TAG, "Загрузка прервана: %s", name);
+        return send_err(req, "500 Internal Server Error", "upload failed");
+    }
+    if (rename(tmp, dst) != 0) {
+        unlink(tmp);
+        return send_err(req, "500 Internal Server Error", "rename failed");
+    }
+
+    char relfile[200];
+    const char *r = rel; while (*r == '/') r++;
+    snprintf(relfile, sizeof(relfile), "%s%s%s", r, *r ? "/" : "", name);
+    recent_add(relfile, req->content_len);
+    app_state_t *s = app_state_lock();
+    strlcpy(s->last_file, name, sizeof(s->last_file));
+    s->last_file_ms = app_millis();
+    s->files_received++;
+    app_state_unlock();
+    storage_update_usage();
+    ESP_LOGI(TAG, "Получен файл %s (%u байт)", relfile, (unsigned)req->content_len);
+
+    cJSON *res = cJSON_CreateObject();
+    cJSON_AddBoolToObject(res, "ok", true);
+    cJSON_AddStringToObject(res, "name", name);
+    cJSON_AddStringToObject(res, "path", relfile);
+    return send_json(req, res);
+}
+
+static int rm_tree(const char *path)
+{
+    struct stat st;
+    if (stat(path, &st) != 0) return -1;
+    if (!S_ISDIR(st.st_mode)) return unlink(path);
+    DIR *d = opendir(path);
+    if (!d) return -1;
+    struct dirent *e;
+    char *child = malloc(PATH_MAX_LEN);
+    if (!child) { closedir(d); return -1; }
+    while ((e = readdir(d)) != NULL) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        if (snprintf(child, PATH_MAX_LEN, "%s/%s", path, e->d_name) < PATH_MAX_LEN) rm_tree(child);
+    }
+    closedir(d);
+    free(child);
+    return rmdir(path);
+}
+
+static esp_err_t h_delete(httpd_req_t *req)
+{
+    char rel[256], fp[PATH_MAX_LEN];
+    get_param(req, "path", rel, sizeof(rel));
+    const char *r = rel; while (*r == '/') r++;
+    if (!*r || !full_path(rel, fp, sizeof(fp))) return send_err(req, "400 Bad Request", "bad path");
+    if (rm_tree(fp) != 0) return send_err(req, "500 Internal Server Error", "delete failed");
+    storage_update_usage();
+    return send_ok(req);
+}
+
+static esp_err_t h_rename(httpd_req_t *req)
+{
+    char rel[256], to[160], fp[PATH_MAX_LEN], np[PATH_MAX_LEN];
+    get_param(req, "path", rel, sizeof(rel));
+    get_param(req, "to", to, sizeof(to));
+    clean_name(to);
+    const char *r = rel; while (*r == '/') r++;
+    if (!*r || !full_path(rel, fp, sizeof(fp))) return send_err(req, "400 Bad Request", "bad path");
+    strlcpy(np, fp, sizeof(np));
+    char *slash = strrchr(np, '/');
+    if (!slash) return send_err(req, "400 Bad Request", "bad path");
+    slash[1] = 0;
+    if (strlcat(np, to, sizeof(np)) >= sizeof(np)) return send_err(req, "400 Bad Request", "long name");
+    if (exists(np)) return send_err(req, "409 Conflict", "exists");
+    if (rename(fp, np) != 0) return send_err(req, "500 Internal Server Error", "rename failed");
+    return send_ok(req);
+}
+
+static esp_err_t h_mkdir(httpd_req_t *req)
+{
+    char rel[256], name[160], dir[PATH_MAX_LEN], fp[PATH_MAX_LEN];
+    get_param(req, "path", rel, sizeof(rel));
+    get_param(req, "name", name, sizeof(name));
+    clean_name(name);
+    if (!full_path(rel, dir, sizeof(dir))) return send_err(req, "400 Bad Request", "bad path");
+    if (snprintf(fp, sizeof(fp), "%s/%s", dir, name) >= (int)sizeof(fp)) return send_err(req, "400 Bad Request", "long name");
+    if (exists(fp)) return send_err(req, "409 Conflict", "exists");
+    if (mkdir(fp, 0775) != 0) return send_err(req, "500 Internal Server Error", "mkdir failed");
+    return send_ok(req);
+}
+
+/* ------------------------------------------------------------------ Wi-Fi */
+
+static esp_err_t h_wifi_scan(httpd_req_t *req)
+{
+    char *buf = malloc(4096);
+    if (!buf) return httpd_resp_send_500(req);
+    int n = wifi_mgr_scan_json(buf, 4096);
+    if (n < 0) { free(buf); return send_err(req, "500 Internal Server Error", "scan failed"); }
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    esp_err_t r = httpd_resp_send(req, buf, n);
+    free(buf);
+    return r;
+}
+
+// POST /api/wifi, тело: ssid=...&pass=... (application/x-www-form-urlencoded)
+static esp_err_t h_wifi_set(httpd_req_t *req)
+{
+    if (req->content_len > 400) return send_err(req, "400 Bad Request", "too long");
+    char body[401] = { 0 };
+    int got = 0;
+    while (got < (int)req->content_len) {
+        int n = httpd_req_recv(req, body + got, req->content_len - got);
+        if (n <= 0) return send_err(req, "400 Bad Request", "recv");
+        got += n;
+    }
+    char ssid[100] = "", pass[200] = "";
+    httpd_query_key_value(body, "ssid", ssid, sizeof(ssid));
+    httpd_query_key_value(body, "pass", pass, sizeof(pass));
+    url_decode(ssid);
+    url_decode(pass);
+    if (wifi_mgr_set_network(ssid, pass) != ESP_OK) return send_err(req, "400 Bad Request", "bad network");
+    return send_ok(req);
+}
+
+static esp_err_t h_wifi_forget(httpd_req_t *req)
+{
+    send_ok(req);
+    wifi_mgr_forget();
+    return ESP_OK;
+}
+
+/* ------------------------------------------------------------------ прошивка */
+
+static void reboot_cb(void *arg)
+{
+    esp_restart();
+}
+
+static void reboot_later(int ms)
+{
+    static esp_timer_handle_t t = NULL;
+    if (!t) {
+        const esp_timer_create_args_t a = { .callback = reboot_cb, .name = "reboot" };
+        esp_timer_create(&a, &t);
+    }
+    esp_timer_start_once(t, (uint64_t)ms * 1000);
+}
+
+static void ota_progress(bool running, int pct)
+{
+    app_state_t *s = app_state_lock();
+    s->ota_running = running;
+    s->ota_percent = pct;
+    app_state_unlock();
+}
+
+// POST /api/ota — тело запроса = файл cat_cube.bin
+static esp_err_t h_ota(httpd_req_t *req)
+{
+    const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
+    if (!part) return send_err(req, "500 Internal Server Error", "no ota partition");
+    if (req->content_len < 1024 || req->content_len > part->size) return send_err(req, "400 Bad Request", "bad size");
+
+    char *buf = heap_caps_malloc(IO_BUF_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!buf) return send_err(req, "500 Internal Server Error", "no memory");
+
+    esp_ota_handle_t h = 0;
+    bool begun = false;
+    const char *err = NULL;
+    size_t left = req->content_len, done = 0;
+    int timeouts = 0;
+    ota_progress(true, 0);
+
+    while (left > 0) {
+        int n = httpd_req_recv(req, buf, left < IO_BUF_SIZE ? left : IO_BUF_SIZE);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < 5) continue;
+        if (n <= 0) { err = "receive failed"; break; }
+        timeouts = 0;
+        if (!begun) {
+            // Проверяем, что это прошивка именно для кубика
+            const size_t need = sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t) + sizeof(esp_app_desc_t);
+            if ((size_t)n < need) { err = "first chunk too small"; break; }
+            const esp_image_header_t *ih = (const esp_image_header_t *)buf;
+            const esp_app_desc_t *nd = (const esp_app_desc_t *)(buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t));
+            if (ih->magic != ESP_IMAGE_HEADER_MAGIC || ih->chip_id != ESP_CHIP_ID_ESP32S3) { err = "not an ESP32-S3 firmware"; break; }
+            if (nd->magic_word != ESP_APP_DESC_MAGIC_WORD || strncmp(nd->project_name, "cat_cube", sizeof(nd->project_name)) != 0) {
+                err = "not a Cat Cube firmware"; break;
+            }
+            ESP_LOGI(TAG, "Обновление на версию %s", nd->version);
+            if (esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) { err = "ota begin failed"; break; }
+            begun = true;
+        }
+        if (esp_ota_write(h, buf, n) != ESP_OK) { err = "flash write failed"; break; }
+        left -= n;
+        done += n;
+        ota_progress(true, (int)(done * 100 / req->content_len));
+    }
+    free(buf);
+
+    if (!err && esp_ota_end(h) != ESP_OK) err = "image check failed";
+    else if (err && begun) esp_ota_abort(h);
+    if (!err && esp_ota_set_boot_partition(part) != ESP_OK) err = "set boot failed";
+    if (err) {
+        ESP_LOGE(TAG, "OTA: %s", err);
+        ota_progress(false, 0);
+        return send_err(req, "400 Bad Request", err);
+    }
+    ESP_LOGI(TAG, "Прошивка записана, перезагрузка");
+    send_ok(req);
+    reboot_later(1500);
+    return ESP_OK;
+}
+
+static esp_err_t h_reboot(httpd_req_t *req)
+{
+    send_ok(req);
+    reboot_later(1000);
+    return ESP_OK;
+}
+
+/* ------------------------------------------------------------------ портал */
+
+// Телефоны при подключении к точке доступа проверяют интернет по своим адресам.
+// Отправляем их на главную страницу — так страница настройки открывается сама.
+static esp_err_t h_not_found(httpd_req_t *req, httpd_err_code_t code)
+{
+    app_state_t st;
+    app_state_get(&st);
+    if (st.mode == NET_SETUP_AP && strncmp(req->uri, "/api/", 5) != 0) {
+        httpd_resp_set_status(req, "302 Found");
+        httpd_resp_set_hdr(req, "Location", "http://192.168.4.1/");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+        httpd_resp_send(req, NULL, 0);
+        return ESP_OK;
+    }
+    httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not found");
+    return ESP_FAIL;
+}
+
+/* ------------------------------------------------------------------ запуск */
+
+esp_err_t web_server_start(void)
+{
+    s_recent_lock = xSemaphoreCreateMutex();
+    httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
+    cfg.max_uri_handlers = 20;
+    cfg.stack_size = 10240;
+    cfg.max_open_sockets = 10;
+    cfg.lru_purge_enable = true;
+    cfg.recv_wait_timeout = 15;
+    cfg.send_wait_timeout = 15;
+    cfg.uri_match_fn = httpd_uri_match_wildcard;
+    esp_err_t err = httpd_start(&s_server, &cfg);
+    if (err != ESP_OK) return err;
+
+    const httpd_uri_t uris[] = {
+        { .uri = "/",                .method = HTTP_GET,  .handler = h_index },
+        { .uri = "/index.html",      .method = HTTP_GET,  .handler = h_index },
+        { .uri = "/api/status",      .method = HTTP_GET,  .handler = h_status },
+        { .uri = "/api/list",        .method = HTTP_GET,  .handler = h_list },
+        { .uri = "/api/file",        .method = HTTP_GET,  .handler = h_file },
+        { .uri = "/api/upload",      .method = HTTP_POST, .handler = h_upload },
+        { .uri = "/api/delete",      .method = HTTP_POST, .handler = h_delete },
+        { .uri = "/api/rename",      .method = HTTP_POST, .handler = h_rename },
+        { .uri = "/api/mkdir",       .method = HTTP_POST, .handler = h_mkdir },
+        { .uri = "/api/wifi/scan",   .method = HTTP_GET,  .handler = h_wifi_scan },
+        { .uri = "/api/wifi",        .method = HTTP_POST, .handler = h_wifi_set },
+        { .uri = "/api/wifi/forget", .method = HTTP_POST, .handler = h_wifi_forget },
+        { .uri = "/api/ota",         .method = HTTP_POST, .handler = h_ota },
+        { .uri = "/api/reboot",      .method = HTTP_POST, .handler = h_reboot },
+    };
+    for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);
+    httpd_register_err_handler(s_server, HTTPD_404_NOT_FOUND, h_not_found);
+    ESP_LOGI(TAG, "Веб-сервер запущен");
+    return ESP_OK;
+}

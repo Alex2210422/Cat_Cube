@@ -1,0 +1,122 @@
+// Cat Cube — прошивка кубика на Waveshare ESP32-S3-Touch-AMOLED-2.16.
+// Этап 1: экран, тач, питание, кнопки, Wi-Fi, обновление по воздуху с откатом.
+// Этап 2: веб-страница обмена файлами (телефон -> кубик -> компьютер).
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "esp_event.h"
+#include "esp_ota_ops.h"
+#include "esp_task_wdt.h"
+#include "esp_app_desc.h"
+#include "nvs_flash.h"
+#include "bsp/esp-bsp.h"
+#include "bsp/display.h"
+#include "app_state.h"
+#include "pmu.h"
+#include "buttons.h"
+#include "wifi_mgr.h"
+#include "storage.h"
+#include "web_server.h"
+#include "ui.h"
+
+static const char *TAG = "main";
+static bool s_display_ok = false;
+
+#define LOCK()   bsp_display_lock(-1)
+#define UNLOCK() bsp_display_unlock()
+
+static void on_button(btn_id_t id, btn_event_t ev)
+{
+    ESP_LOGI(TAG, "Кнопка %d %s", id, ev == BTN_LONG ? "долго" : "коротко");
+    if (!s_display_ok) return;
+    LOCK();
+    switch (id) {
+    case BTN_KEY:
+        if (ev == BTN_SHORT) {
+            if (ui_is_awake()) ui_toggle_qr();
+            else ui_wake();
+        } else {
+            // Долгое нажатие KEY: включить точку доступа, чтобы сменить сеть Wi-Fi
+            UNLOCK();
+            wifi_mgr_start_setup_ap();
+            LOCK();
+            ui_wake();
+        }
+        break;
+    case BTN_PWR:
+        if (ev == BTN_SHORT) ui_toggle_screen();
+        break;
+    case BTN_BOOT:
+        ui_wake();
+        break;
+    default:
+        break;
+    }
+    UNLOCK();
+}
+
+// Откат прошивки: новая версия считается рабочей, только если 60 секунд прожила без сбоев.
+// Если она зависнет или перезагрузится раньше — загрузчик вернёт предыдущую версию.
+static void confirm_firmware_task(void *arg)
+{
+    vTaskDelay(pdMS_TO_TICKS(60 * 1000));
+    esp_ota_img_states_t state;
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    if (esp_ota_get_state_partition(running, &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY) {
+        esp_ota_mark_app_valid_cancel_rollback();
+        ESP_LOGI(TAG, "Новая прошивка подтверждена");
+    }
+    vTaskDelete(NULL);
+}
+
+void app_main(void)
+{
+    const esp_app_desc_t *d = esp_app_get_description();
+    ESP_LOGI(TAG, "Cat Cube, версия %s", d->version);
+
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        nvs_flash_erase();
+        nvs_flash_init();
+    }
+    app_state_init();
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+
+    // Экран + тач (драйверы из официального BSP Waveshare)
+    lv_display_t *disp = bsp_display_start();
+    s_display_ok = disp != NULL;
+    if (s_display_ok) {
+        LOCK();
+        ui_init();
+        UNLOCK();
+    } else {
+        ESP_LOGE(TAG, "Экран не запустился — работаем без него");
+    }
+
+    // Питание (AXP2101 на той же шине I2C, что и тач)
+    bsp_i2c_init();
+    if (pmu_init() != ESP_OK) ESP_LOGE(TAG, "AXP2101 не найден");
+
+    buttons_start(on_button);
+    storage_init();
+    wifi_mgr_start();
+    web_server_start();
+    xTaskCreate(confirm_firmware_task, "fw_confirm", 3072, NULL, 2, NULL);
+
+    // Главный цикл: обновление экрана и показаний. Сторожевой таймер перезагрузит кубик,
+    // если цикл зависнет больше чем на 15 секунд.
+    esp_task_wdt_add(NULL);
+    uint32_t n = 0;
+    while (1) {
+        if (n % 10 == 0) pmu_poll();                 // раз в 5 с
+        if (n % 60 == 30) storage_update_usage();    // раз в 30 с
+        if (s_display_ok && LOCK()) {
+            ui_update();
+            UNLOCK();
+        }
+        esp_task_wdt_reset();
+        n++;
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+}

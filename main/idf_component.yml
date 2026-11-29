@@ -1,0 +1,10 @@
+## Зависимости из реестра компонентов Espressif (скачиваются при сборке)
+dependencies:
+  idf: ">=5.5"
+  # Официальный пакет поддержки платы от Waveshare: экран CO5300, тач CST9217/CST9220, LVGL
+  waveshare/esp32_s3_touch_amoled_2_16:
+    version: "^2.0.1"
+  lvgl/lvgl:
+    version: "9.*"
+    public: true
+  espressif/mdns: "^1.4.0"

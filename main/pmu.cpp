@@ -1,0 +1,98 @@
+// Работа с AXP2101 через библиотеку XPowersLib (Lewis He, MIT).
+// Настройки зарядки взяты из официального примера Waveshare 01_AXP2101 для этой платы.
+#include "pmu.h"
+#include <string.h>
+#include <stdlib.h>
+#include "esp_log.h"
+#include "driver/i2c_master.h"
+#include "bsp/esp-bsp.h"
+#include "board.h"
+#include "app_state.h"
+
+#define XPOWERS_CHIP_AXP2101
+#include "XPowersLib.h"
+
+static const char *TAG = "pmu";
+static XPowersPMU s_pmu;
+static i2c_master_dev_handle_t s_dev = NULL;
+static bool s_ok = false;
+
+static int pmu_read(uint8_t addr, uint8_t reg, uint8_t *data, uint8_t len)
+{
+    (void)addr;
+    return i2c_master_transmit_receive(s_dev, &reg, 1, data, len, 100) == ESP_OK ? 0 : -1;
+}
+
+static int pmu_write(uint8_t addr, uint8_t reg, uint8_t *data, uint8_t len)
+{
+    (void)addr;
+    uint8_t buf[16];
+    if (len + 1 > (int)sizeof(buf)) return -1;
+    buf[0] = reg;
+    memcpy(&buf[1], data, len);
+    return i2c_master_transmit(s_dev, buf, len + 1, 100) == ESP_OK ? 0 : -1;
+}
+
+esp_err_t pmu_init(void)
+{
+    i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+    if (!bus) return ESP_FAIL;
+
+    i2c_device_config_t cfg = {};
+    cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    cfg.device_address = BOARD_AXP2101_ADDR;
+    cfg.scl_speed_hz = 400000;
+    esp_err_t err = i2c_master_bus_add_device(bus, &cfg, &s_dev);
+    if (err != ESP_OK) return err;
+
+    if (!s_pmu.begin(BOARD_AXP2101_ADDR, pmu_read, pmu_write)) {
+        ESP_LOGE(TAG, "AXP2101 не отвечает");
+        return ESP_FAIL;
+    }
+
+    // Измерения напряжений
+    s_pmu.enableVbusVoltageMeasure();
+    s_pmu.enableBattVoltageMeasure();
+    s_pmu.enableSystemVoltageMeasure();
+    s_pmu.enableTemperatureMeasure();
+    s_pmu.enableBattDetection();
+    // На плате нет датчика температуры батареи (TS) — без этого зарядка работает неправильно
+    s_pmu.disableTSPinMeasure();
+
+    // Зарядка: как в примере Waveshare
+    s_pmu.setPrechargeCurr(XPOWERS_AXP2101_PRECHARGE_50MA);
+    s_pmu.setChargerConstantCurr(XPOWERS_AXP2101_CHG_CUR_400MA);
+    s_pmu.setChargerTerminationCurr(XPOWERS_AXP2101_CHG_ITERM_25MA);
+    s_pmu.setChargeTargetVoltage(XPOWERS_AXP2101_CHG_VOL_4V2);
+
+    // Долгое удержание PWR (6 с) — выключение питания
+    s_pmu.setPowerKeyPressOffTime(XPOWERS_POWEROFF_6S);
+
+    s_pmu.disableIRQ(XPOWERS_AXP2101_ALL_IRQ);
+    s_pmu.clearIrqStatus();
+
+    s_ok = true;
+    app_state_lock()->pmu_ok = true;
+    app_state_unlock();
+    ESP_LOGI(TAG, "AXP2101 OK, батарея: %s", s_pmu.isBatteryConnect() ? "есть" : "нет");
+    pmu_poll();
+    return ESP_OK;
+}
+
+void pmu_poll(void)
+{
+    if (!s_ok) return;
+    bool present = s_pmu.isBatteryConnect();
+    bool charging = s_pmu.isCharging();
+    bool usb = s_pmu.isVbusIn();
+    int mv = present ? s_pmu.getBattVoltage() : 0;
+    int pct = present ? s_pmu.getBatteryPercent() : -1;
+
+    app_state_t *st = app_state_lock();
+    st->batt_present = present;
+    st->charging = charging;
+    st->usb_power = usb;
+    st->batt_mv = mv;
+    st->batt_percent = pct;
+    app_state_unlock();
+}
