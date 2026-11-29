@@ -40,6 +40,10 @@ typedef struct {
     int  ota_percent;
 } app_state_t;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void app_state_init(void);
 // Блокировка на время чтения/записи полей
 app_state_t *app_state_lock(void);
@@ -47,3 +51,7 @@ void app_state_unlock(void);
 // Копия состояния (без долгой блокировки)
 void app_state_get(app_state_t *out);
 uint32_t app_millis(void);
+
+#ifdef __cplusplus
+}
+#endif
