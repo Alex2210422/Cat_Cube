@@ -258,12 +258,20 @@ void ui_update(void)
     usb_state_t us = storage_usb_state();
     if (us == USB_PC || us == USB_CUBE) {
         lv_obj_remove_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_text_color(l_hint, C_MUTED, 0);
         lv_label_set_text(l_usb_btn, us == USB_PC ? LV_SYMBOL_REFRESH "  Обновить" : LV_SYMBOL_USB "  Отдать компьютеру");
         lv_label_set_text(l_hint, us == USB_PC ? "Файлы у компьютера. «Обновить» —\nтолько когда копирование закончено"
                                                : "Файлы у кубика.\nКомпьютер их сейчас не видит");
     } else {
         lv_obj_add_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
+        if (!st.storage_ok) {
+            lv_label_set_text(l_hint, LV_SYMBOL_WARNING " Память недоступна");
+        } else if (!st.storage_sd) {
+            lv_label_set_text(l_hint, LV_SYMBOL_SD_CARD " Карта microSD не найдена —\nфайлы во встроенной памяти");
+        } else {
+            lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
+        }
+        lv_obj_set_style_text_color(l_hint, st.storage_ok && st.storage_sd ? C_MUTED : C_WARN, 0);
     }
 
     // Обновление прошивки
