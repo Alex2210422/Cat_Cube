@@ -8,6 +8,7 @@
 #include "esp_log.h"
 #include "app_state.h"
 #include "clock.h"
+#include "storage.h"
 
 LV_FONT_DECLARE(font_cube_20);
 LV_FONT_DECLARE(font_cube_28);
@@ -28,7 +29,7 @@ LV_FONT_DECLARE(font_cube_clock);
 
 static lv_obj_t *s_scr;
 static lv_obj_t *s_main;                                    // экран часов (сдвигается против выгорания)
-static lv_obj_t *l_wifi, *l_batt, *l_time, *l_date, *l_hint;
+static lv_obj_t *l_wifi, *l_batt, *l_time, *l_date, *l_hint, *s_usb_btn, *l_usb_btn;
 static lv_obj_t *s_qr_layer, *s_qr, *l_qr_time, *l_qr_ip, *l_qr_caption;
 static lv_obj_t *s_ota_layer, *l_ota, *s_ota_bar;
 static bool s_qr_open = false;
@@ -56,6 +57,12 @@ static lv_obj_t *mk_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t co
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(l, "");
     return l;
+}
+
+static void usb_btn_cb(lv_event_t *e)
+{
+    storage_usb_toggle();
+    lv_display_trigger_activity(NULL);
 }
 
 static void tap_cb(lv_event_t *e)
@@ -97,7 +104,21 @@ void ui_init(void)
 
     l_hint = mk_label(s_main, &font_cube_20, C_MUTED);
     lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
-    lv_obj_align(l_hint, LV_ALIGN_BOTTOM_MID, 0, -30);
+    lv_obj_set_width(l_hint, 400);
+    lv_label_set_long_mode(l_hint, LV_LABEL_LONG_WRAP);
+    lv_obj_align(l_hint, LV_ALIGN_BOTTOM_MID, 0, -28);
+
+    // Кнопка USB-флешки: видна, только когда кубик подключён к компьютеру
+    s_usb_btn = lv_button_create(s_main);
+    lv_obj_set_size(s_usb_btn, 300, 56);
+    lv_obj_align(s_usb_btn, LV_ALIGN_BOTTOM_MID, 0, -92);
+    lv_obj_set_style_radius(s_usb_btn, 28, 0);
+    lv_obj_set_style_bg_color(s_usb_btn, C_ACCENT, 0);
+    lv_obj_set_style_shadow_width(s_usb_btn, 0, 0);
+    lv_obj_add_event_cb(s_usb_btn, usb_btn_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
+    l_usb_btn = mk_label(s_usb_btn, &font_cube_20, lv_color_white());
+    lv_obj_center(l_usb_btn);
 
     // Слой с QR-кодом (белый фон, чтобы телефон легко считал)
     s_qr_layer = lv_obj_create(s_scr);
@@ -231,6 +252,18 @@ void ui_update(void)
         lv_label_set_text(l_qr_time, "");
         lv_obj_set_style_text_color(l_time, C_MUTED, 0);
         lv_label_set_text(l_date, st.mode == NET_CONNECTED ? "Время задаётся…" : "Время не задано — откройте\nстраницу кубика с телефона");
+    }
+
+    // USB-флешка
+    usb_state_t us = storage_usb_state();
+    if (us == USB_PC || us == USB_CUBE) {
+        lv_obj_remove_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(l_usb_btn, us == USB_PC ? LV_SYMBOL_REFRESH "  Обновить" : LV_SYMBOL_USB "  Отдать компьютеру");
+        lv_label_set_text(l_hint, us == USB_PC ? "Файлы у компьютера. «Обновить» —\nтолько когда копирование закончено"
+                                               : "Файлы у кубика.\nКомпьютер их сейчас не видит");
+    } else {
+        lv_obj_add_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
     }
 
     // Обновление прошивки

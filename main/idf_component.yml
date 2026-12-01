@@ -8,3 +8,5 @@ dependencies:
     version: "9.*"
     public: true
   espressif/mdns: "^1.4.0"
+  # USB-флешка (MSC) для режима «флешка»
+  espressif/esp_tinyusb: "^3.0.1"

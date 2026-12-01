@@ -113,6 +113,7 @@ void app_main(void)
     while (1) {
         if (n % 10 == 0) pmu_poll();                 // раз в 5 с
         if (n % 60 == 30) storage_update_usage();    // раз в 30 с
+        storage_poll();                              // USB-флешка: кому сейчас отдана память
         if (s_display_ok && LOCK()) {
             ui_update();
             UNLOCK();

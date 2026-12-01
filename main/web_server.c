@@ -26,6 +26,7 @@
 #include "clock.h"
 
 static const char *TAG = "web";
+static const char *usb_state_name(usb_state_t s);
 
 extern const char index_html_start[] asm("_binary_index_html_start");
 extern const char index_html_end[]   asm("_binary_index_html_end");
@@ -215,6 +216,9 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddBoolToObject(s, "sd", st.storage_sd);
     cJSON_AddNumberToObject(s, "total", (double)st.storage_total);
     cJSON_AddNumberToObject(s, "free", (double)st.storage_free);
+    cJSON *u = cJSON_AddObjectToObject(r, "usb");
+    cJSON_AddBoolToObject(u, "flash", storage_usb_flash_mode());
+    cJSON_AddStringToObject(u, "state", usb_state_name(storage_usb_state()));
 
     cJSON *rec = cJSON_AddArrayToObject(r, "recent");
     uint32_t now = app_millis();
@@ -618,6 +622,55 @@ static esp_err_t h_reboot(httpd_req_t *req)
     return ESP_OK;
 }
 
+/* ------------------------------------------------------------------ USB-флешка */
+
+static const char *usb_state_name(usb_state_t s)
+{
+    switch (s) {
+    case USB_WAIT: return "wait";
+    case USB_PC:   return "pc";
+    case USB_CUBE: return "cube";
+    default:       return "off";
+    }
+}
+
+// POST /api/usb?mode=flash|charge — сохранить настройку и перезагрузиться
+static esp_err_t h_usb_mode(httpd_req_t *req)
+{
+    char v[12];
+    if (!get_param(req, "mode", v, sizeof(v))) return send_err(req, "400 Bad Request", "mode");
+    bool flash = strcmp(v, "flash") == 0;
+    if (storage_set_usb_flash_mode(flash) != ESP_OK) return send_err(req, "500 Internal Server Error", "nvs");
+    send_ok(req);
+    reboot_later(1000);
+    return ESP_OK;
+}
+
+// POST /api/usb/refresh — «Обновить»: забрать память у компьютера или вернуть её
+static esp_err_t h_usb_refresh(httpd_req_t *req)
+{
+    usb_state_t s = storage_usb_toggle();
+    cJSON *r = cJSON_CreateObject();
+    cJSON_AddStringToObject(r, "state", usb_state_name(s));
+    return send_json(req, r);
+}
+
+// Файловые запросы работают, только пока память у кубика
+typedef esp_err_t (*handler_fn)(httpd_req_t *req);
+static esp_err_t guarded(httpd_req_t *req, handler_fn fn)
+{
+    if (!storage_acquire()) return send_err(req, "503 Service Unavailable", "usb");
+    esp_err_t r = fn(req);
+    storage_release();
+    return r;
+}
+static esp_err_t g_list(httpd_req_t *req)   { return guarded(req, h_list); }
+static esp_err_t g_file(httpd_req_t *req)   { return guarded(req, h_file); }
+static esp_err_t g_upload(httpd_req_t *req) { return guarded(req, h_upload); }
+static esp_err_t g_delete(httpd_req_t *req) { return guarded(req, h_delete); }
+static esp_err_t g_rename(httpd_req_t *req) { return guarded(req, h_rename); }
+static esp_err_t g_mkdir(httpd_req_t *req)  { return guarded(req, h_mkdir); }
+
 /* ------------------------------------------------------------------ портал */
 
 // Телефоны при подключении к точке доступа проверяют интернет по своим адресам.
@@ -657,17 +710,19 @@ esp_err_t web_server_start(void)
         { .uri = "/",                .method = HTTP_GET,  .handler = h_index },
         { .uri = "/index.html",      .method = HTTP_GET,  .handler = h_index },
         { .uri = "/api/status",      .method = HTTP_GET,  .handler = h_status },
-        { .uri = "/api/list",        .method = HTTP_GET,  .handler = h_list },
-        { .uri = "/api/file",        .method = HTTP_GET,  .handler = h_file },
-        { .uri = "/api/upload",      .method = HTTP_POST, .handler = h_upload },
-        { .uri = "/api/delete",      .method = HTTP_POST, .handler = h_delete },
-        { .uri = "/api/rename",      .method = HTTP_POST, .handler = h_rename },
-        { .uri = "/api/mkdir",       .method = HTTP_POST, .handler = h_mkdir },
+        { .uri = "/api/list",        .method = HTTP_GET,  .handler = g_list },
+        { .uri = "/api/file",        .method = HTTP_GET,  .handler = g_file },
+        { .uri = "/api/upload",      .method = HTTP_POST, .handler = g_upload },
+        { .uri = "/api/delete",      .method = HTTP_POST, .handler = g_delete },
+        { .uri = "/api/rename",      .method = HTTP_POST, .handler = g_rename },
+        { .uri = "/api/mkdir",       .method = HTTP_POST, .handler = g_mkdir },
         { .uri = "/api/wifi/scan",   .method = HTTP_GET,  .handler = h_wifi_scan },
         { .uri = "/api/wifi",        .method = HTTP_POST, .handler = h_wifi_set },
         { .uri = "/api/wifi/forget", .method = HTTP_POST, .handler = h_wifi_forget },
         { .uri = "/api/ota",         .method = HTTP_POST, .handler = h_ota },
         { .uri = "/api/time",        .method = HTTP_POST, .handler = h_time },
+        { .uri = "/api/usb",         .method = HTTP_POST, .handler = h_usb_mode },
+        { .uri = "/api/usb/refresh", .method = HTTP_POST, .handler = h_usb_refresh },
         { .uri = "/api/reboot",      .method = HTTP_POST, .handler = h_reboot },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

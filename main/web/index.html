@@ -154,6 +154,11 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
 .net small { color: var(--muted); }
 .stack { display: grid; gap: 10px; margin-top: 10px; }
 .note { font-size: 14px; color: var(--muted); margin: 8px 2px 0; }
+.usb { padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); margin-bottom: 12px; }
+.usb b { display: block; margin-bottom: 4px; }
+.usb .btn { margin-top: 10px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.seg .btn { padding: 0 10px; font-size: 16px; }
 
 /* нижние панели, меню, уведомления */
 .dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom));
@@ -226,6 +231,11 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
         <span class="c"><svg class="i"><use href="#i-folder"/></svg></span>
         <span><span data-t="browse"></span><small data-t="browseSub"></small></span>
       </button>
+      <div class="usb hidden" id="usbBox">
+        <b id="usbTitle"></b>
+        <div class="note" style="margin:0" id="usbText"></div>
+        <button class="btn wide" id="usbBtn"></button>
+      </div>
       <div class="recent hidden" id="recent">
         <div class="head"><b><i></i><span data-t="justGot"></span></b><button id="recentAll" data-t="allFiles"></button></div>
         <div class="timer"><i id="recentBar"></i></div>
@@ -319,6 +329,11 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
         </div>
       </div>
       <div class="panel">
+        <h4>USB</h4>
+        <div class="seg"><button class="btn" id="usbFlash" data-t="usbFlash"></button><button class="btn" id="usbCharge" data-t="usbCharge"></button></div>
+        <div class="note" data-t="usbNote"></div>
+      </div>
+      <div class="panel">
         <h4 data-t="fw"></h4>
         <div class="kv"><span data-t="version"></span><span id="sVer"></span></div>
         <div class="stack">
@@ -382,6 +397,11 @@ var T = {
     joining: "Подключаюсь к «{0}»…", notConnected: "не подключено", setupMode: "точка доступа {0}",
     fw: "Прошивка", version: "Версия", fwPick: "Обновить прошивку (.bin)", fwNote: "Файл cat_cube.bin со страницы Releases на GitHub. Если новая версия не запустится, кубик сам вернёт старую.",
     fwUp: "Загрузка прошивки… {0}%", fwDone: "Готово! Кубик перезагружается…", fwConfirm: "Установить прошивку «{0}»?",
+    usbFlash: "Флешка", usbCharge: "Только зарядка",
+    usbNote: "Флешка: подключённый к компьютеру кубик виден как обычная флешка, файлы в это время у компьютера. Только зарядка: компьютер кубик не видит, страница работает всегда. После смены кубик перезапустится. Флешка по USB медленнее Wi-Fi — большие файлы удобнее по Wi-Fi.",
+    usbPcT: "Кубик подключён к компьютеру как флешка", usbPcX: "Файлы сейчас у компьютера, здесь они недоступны. Нажимайте «Обновить» только когда копирование на компьютере закончено.",
+    usbRefresh: "Обновить", usbCubeT: "Файлы у кубика", usbCubeX: "Компьютер подключён, но сейчас не видит файлы.", usbGive: "Отдать компьютеру",
+    usbConfirm: "Сменить режим USB? Кубик перезапустится.", usbBusy: "Файлы сейчас у компьютера — нажмите «Обновить» на главной",
     clock: "Часы", cubeTime: "Время на кубике", phoneTime: "Взять время с телефона", tz: "Часовой пояс", timeSet: "Время на кубике обновлено", notSet: "не задано",
     timeNote: "Если время на кубике не задано, оно само берётся с телефона, когда вы открываете эту страницу. В сети с интернетом кубик сверяет время сам.",
     device: "Устройство", battery: "Батарея", storage: "Хранилище", uptime: "Работает", reboot: "Перезагрузить кубик",
@@ -410,6 +430,11 @@ var T = {
     joining: "Connecting to “{0}”…", notConnected: "not connected", setupMode: "hotspot {0}",
     fw: "Firmware", version: "Version", fwPick: "Update firmware (.bin)", fwNote: "Use cat_cube.bin from the GitHub Releases page. If the new version fails to start, the cube rolls back by itself.",
     fwUp: "Uploading firmware… {0}%", fwDone: "Done! The cube is restarting…", fwConfirm: "Install firmware “{0}”?",
+    usbFlash: "Flash drive", usbCharge: "Charge only",
+    usbNote: "Flash drive: plugged into a computer, the cube shows up as a normal USB drive and the files belong to the computer meanwhile. Charge only: the computer does not see the cube and this page always works. The cube restarts after a change. USB is slower than Wi-Fi, so big files are easier over Wi-Fi.",
+    usbPcT: "The cube is connected to a computer as a USB drive", usbPcX: "The files are with the computer now and not available here. Press Refresh only after copying on the computer has finished.",
+    usbRefresh: "Refresh", usbCubeT: "Files are with the cube", usbCubeX: "A computer is connected but cannot see the files now.", usbGive: "Give back to the computer",
+    usbConfirm: "Change USB mode? The cube will restart.", usbBusy: "The files are with the computer, press Refresh on the home screen",
     clock: "Clock", cubeTime: "Cube time", phoneTime: "Take time from this phone", tz: "Time zone", timeSet: "Cube time updated", notSet: "not set",
     timeNote: "If the cube has no time yet, it takes it from your phone when you open this page. On a network with internet the cube syncs time itself.",
     device: "Device", battery: "Battery", storage: "Storage", uptime: "Uptime", reboot: "Restart the cube",
@@ -499,6 +524,8 @@ var api = {
   join: function (s, p) { return api.post("/api/wifi", "ssid=" + enc(s) + "&pass=" + enc(p), "application/x-www-form-urlencoded"); },
   forget: function () { return api.post("/api/wifi/forget"); },
   reboot: function () { return api.post("/api/reboot"); },
+  usbMode: function (m) { return api.post("/api/usb?mode=" + m); },
+  usbRefresh: function () { return api.post("/api/usb/refresh"); },
   time: function (epoch, tz) { return api.post("/api/time?" + (epoch ? "epoch=" + epoch + "&" : "") + "tz=" + tz); },
   fileUrl: function (p, dl) { return "/api/file?path=" + enc(p) + (dl ? "&dl=1" : ""); },
   // отправка одного файла; onProg(0..1); возвращает {abort, promise}
@@ -539,11 +566,12 @@ if (demo) (function () {
     var rec = recent.filter(function (r) { return (Date.now() - r.at) / 1000 < 180; }).reverse()
       .map(function (r) { return { path: r.path, size: r.size, age: Math.floor((Date.now() - r.at) / 1000) }; });
     return wait(120, { name: "Cat Cube", ver: "demo", mode: wifi.mode, ssid: wifi.ssid, ip: wifi.ip, ap: "CatCube-1A2B", rssi: -58,
-      uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz,
+      uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz, usb: dusb,
       batt: { ok: true, present: true, pct: 76, mv: 3940, chg: false, usb: false },
-      storage: { ok: true, sd: true, total: 31914983424, free: 31914983424 - 2147483648 - used }, recent: rec, recentKeep: 180 });
+      storage: { ok: true, sd: false, total: 10276864, free: 10276864 - 1048576 - used }, recent: rec, recentKeep: 180 });
   };
   api.list = function (p) {
+    if (dusb.state === "pc") return wait(100).then(function () { throw new Error("503"); });
     if (!fs[p]) return Promise.reject(new Error("404"));
     return wait(150, { path: p, items: fs[p].map(function (x) { return { n: x.n, d: x.d, s: x.s, t: x.t }; }) });
   };
@@ -555,7 +583,9 @@ if (demo) (function () {
   api.join = function (s) { wifi.ssid = s; return wait(400, { ok: true }); };
   api.forget = function () { wifi = { mode: "ap", ssid: "", ip: "" }; return wait(200, { ok: true }); };
   api.reboot = function () { return wait(300, { ok: true }); };
-  var dtz = -new Date().getTimezoneOffset(), dset = false;
+  var dtz = -new Date().getTimezoneOffset(), dset = false, dusb = { flash: true, state: /usb/.test(location.search) ? "pc" : "wait" };
+  api.usbMode = function (m) { dusb.flash = m === "flash"; dusb.state = dusb.flash ? "wait" : "off"; return wait(200, { ok: true }); };
+  api.usbRefresh = function () { dusb.state = dusb.state === "pc" ? "cube" : "pc"; return wait(300, { state: dusb.state }); };
   api.time = function (e, tz) { dtz = tz; dset = true; return wait(150, { ok: true }); };
   api.fileUrl = function (p) { return blobs[p] || "data:,"; };
   api.send = function (url, file, onProg) {
@@ -665,8 +695,18 @@ function poll() {
   api.status().then(function (s) { st = s; offline = false; renderStatus(); if (screen === "settings") renderSettings(); })
     .catch(function () { if (!offline) { offline = true; toast(t("offline")); } });
 }
+function renderUsb() {
+  var u = st.usb || {}, pc = u.state === "pc", cube = u.state === "cube";
+  $("usbBox").classList.toggle("hidden", !pc && !cube);
+  $("usbTitle").textContent = t(pc ? "usbPcT" : "usbCubeT");
+  $("usbText").textContent = t(pc ? "usbPcX" : "usbCubeX");
+  $("usbBtn").textContent = t(pc ? "usbRefresh" : "usbGive");
+  $("usbFlash").className = "btn" + (u.flash ? "" : " ghost");
+  $("usbCharge").className = "btn" + (u.flash ? " ghost" : "");
+}
 function renderStatus() {
   if (!st) return;
+  renderUsb();
   var b = st.batt, line = st.mode === "ap" ? t("setupMode", st.ap) : (st.ssid ? "Wi-Fi " + st.ssid : "");
   if (b && b.ok && b.present) line += " · 🔋 " + b.pct + "%" + (b.chg ? " ⚡" : "");
   $("devLine").textContent = line;
@@ -763,7 +803,7 @@ $("search").oninput = renderList;
 function loadDir() {
   $("refreshBtn").disabled = true;
   api.list(cwd).then(function (r) { items = r.items || []; renderList(); })
-    .catch(function () { if (cwd) { cwd = ""; return loadDir(); } items = []; renderList(); toast(t("offline")); })
+    .catch(function (e) { if (e.message === "503" || e.message === "usb") { items = []; renderList(); return toast(t("usbBusy")); } if (cwd) { cwd = ""; return loadDir(); } items = []; renderList(); toast(t("offline")); })
     .then(function () { $("refreshBtn").disabled = false; });
 }
 function sorted() {
@@ -913,6 +953,17 @@ function syncTime(quiet) {
   return api.time(Math.floor(Date.now() / 1000), phoneTz()).then(function () { if (!quiet) toast(t("timeSet")); poll(); })
     .catch(function (e) { if (!quiet) toast(t("error", e.message)); });
 }
+$("usbBtn").onclick = function () {
+  var b = this; b.disabled = true;
+  api.usbRefresh().then(function (r) { if (st && st.usb) st.usb.state = r.state; renderUsb(); setTimeout(poll, 800); })
+    .catch(function (e) { toast(t("error", e.message)); }).then(function () { b.disabled = false; });
+};
+function setUsb(flash) {
+  if (st && st.usb && !!st.usb.flash === flash) return;
+  sure(t("usbConfirm")).then(function () { api.usbMode(flash ? "flash" : "charge").then(function () { toast(t("rebooting")); setTimeout(poll, 8000); }).catch(function (e) { toast(t("error", e.message)); }); });
+}
+$("usbFlash").onclick = function () { setUsb(true); };
+$("usbCharge").onclick = function () { setUsb(false); };
 $("timeBtn").onclick = function () { syncTime(false); };
 $("tzSel").onchange = function () { var v = +this.value; api.time(0, v).then(function () { toast(t("timeSet")); poll(); }).catch(function (e) { toast(t("error", e.message)); }); };
 $("scanBtn").onclick = function () {
