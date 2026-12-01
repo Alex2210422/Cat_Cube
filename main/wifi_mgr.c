@@ -8,6 +8,9 @@
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
+#include "clock.h"
+
+static void sntp_synced(struct timeval *tv);
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -128,9 +131,15 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         if (!s_sntp_started) {
             s_sntp_started = true;
             esp_sntp_config_t c = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+            c.sync_cb = sntp_synced;
             esp_netif_sntp_init(&c);
         }
     }
+}
+
+static void sntp_synced(struct timeval *tv)
+{
+    clock_sntp_synced();     // сохранить точное время в микросхеме часов
 }
 
 static void wifi_task(void *arg)

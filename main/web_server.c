@@ -23,6 +23,7 @@
 #include "app_state.h"
 #include "storage.h"
 #include "wifi_mgr.h"
+#include "clock.h"
 
 static const char *TAG = "web";
 
@@ -198,6 +199,10 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddStringToObject(r, "ap", st.ap_ssid);
     cJSON_AddNumberToObject(r, "rssi", st.rssi);
     cJSON_AddNumberToObject(r, "uptime", app_millis() / 1000);
+    struct tm lt;
+    cJSON_AddBoolToObject(r, "timeOk", clock_local(&lt));
+    cJSON_AddNumberToObject(r, "time", (double)time(NULL));
+    cJSON_AddNumberToObject(r, "tz", clock_tz_min());
     cJSON *b = cJSON_AddObjectToObject(r, "batt");
     cJSON_AddBoolToObject(b, "ok", st.pmu_ok);
     cJSON_AddBoolToObject(b, "present", st.batt_present);
@@ -225,6 +230,20 @@ static esp_err_t h_status(httpd_req_t *req)
     }
     xSemaphoreGive(s_recent_lock);
     cJSON_AddNumberToObject(r, "recentKeep", RECENT_KEEP_S);
+    return send_json(req, r);
+}
+
+// POST /api/time?epoch=<сек UTC>&tz=<минуты от UTC> — время с телефона и/или часовой пояс
+static esp_err_t h_time(httpd_req_t *req)
+{
+    char v[24];
+    bool has_e = get_param(req, "epoch", v, sizeof(v));
+    int64_t epoch = has_e ? strtoll(v, NULL, 10) : 0;
+    bool has_tz = get_param(req, "tz", v, sizeof(v));
+    int tz = has_tz ? atoi(v) : 0;
+    clock_set(epoch, has_e, tz, has_tz);
+    cJSON *r = cJSON_CreateObject();
+    cJSON_AddBoolToObject(r, "ok", true);
     return send_json(req, r);
 }
 
@@ -648,6 +667,7 @@ esp_err_t web_server_start(void)
         { .uri = "/api/wifi",        .method = HTTP_POST, .handler = h_wifi_set },
         { .uri = "/api/wifi/forget", .method = HTTP_POST, .handler = h_wifi_forget },
         { .uri = "/api/ota",         .method = HTTP_POST, .handler = h_ota },
+        { .uri = "/api/time",        .method = HTTP_POST, .handler = h_time },
         { .uri = "/api/reboot",      .method = HTTP_POST, .handler = h_reboot },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

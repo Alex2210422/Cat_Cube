@@ -1,6 +1,6 @@
 // Cat Cube — прошивка кубика на Waveshare ESP32-S3-Touch-AMOLED-2.16.
 // Этап 1: экран, тач, питание, кнопки, Wi-Fi, обновление по воздуху с откатом.
-// Этап 2: веб-страница обмена файлами (телефон -> кубик -> компьютер).
+// Этап 2: веб-страница обмена файлами (телефон -> кубик -> компьютер), часы.
 #include <stdio.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -19,6 +19,7 @@
 #include "storage.h"
 #include "web_server.h"
 #include "ui.h"
+#include "clock.h"
 
 static const char *TAG = "main";
 static bool s_display_ok = false;
@@ -97,6 +98,7 @@ void app_main(void)
     // Питание (AXP2101 на той же шине I2C, что и тач)
     bsp_i2c_init();
     if (pmu_init() != ESP_OK) ESP_LOGE(TAG, "AXP2101 не найден");
+    clock_init();     // время из микросхемы часов PCF85063 (та же шина I2C)
 
     buttons_start(on_button);
     storage_init();

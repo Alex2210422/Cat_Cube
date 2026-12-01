@@ -4,6 +4,7 @@ idf_component_register(
     SRCS
         "app_main.c"
         "app_state.c"
+        "clock.c"
         "pmu.cpp"
         "buttons.c"
         "wifi_mgr.c"

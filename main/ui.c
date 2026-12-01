@@ -1,4 +1,4 @@
-// Экран кубика (простой рабочий интерфейс; красивый дизайн и талисман — в последнем этапе).
+// Экран кубика: большие часы; касание (или KEY) — QR-код для страницы обмена файлами.
 #include "ui.h"
 #include <stdio.h>
 #include <string.h>
@@ -7,10 +7,11 @@
 #include "bsp/display.h"
 #include "esp_log.h"
 #include "app_state.h"
+#include "clock.h"
 
 LV_FONT_DECLARE(font_cube_20);
 LV_FONT_DECLARE(font_cube_28);
-LV_FONT_DECLARE(font_cube_44);
+LV_FONT_DECLARE(font_cube_clock);
 
 #define C_BG      lv_color_hex(0x000000)
 #define C_TEXT    lv_color_hex(0xF2F2F2)
@@ -26,13 +27,19 @@ LV_FONT_DECLARE(font_cube_44);
 #define QR_AUTOCLOSE_MS (90 * 1000)
 
 static lv_obj_t *s_scr;
-static lv_obj_t *l_wifi, *l_batt, *l_title, *l_ip, *l_sub, *l_info, *l_storage, *l_last, *l_hint;
-static lv_obj_t *s_qr_layer, *s_qr, *l_qr_caption;
+static lv_obj_t *s_main;                                    // экран часов (сдвигается против выгорания)
+static lv_obj_t *l_wifi, *l_batt, *l_time, *l_date, *l_hint;
+static lv_obj_t *s_qr_layer, *s_qr, *l_qr_time, *l_qr_ip, *l_qr_caption;
 static lv_obj_t *s_ota_layer, *l_ota, *s_ota_bar;
 static bool s_qr_open = false;
 static uint32_t s_qr_opened_ms = 0;
 static bool s_screen_off = false;
 static int s_brightness = -1;
+static int s_shift_min = -1;
+
+static const char *WDAY[] = { "Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб" };
+static const char *MONTH[] = { "января", "февраля", "марта", "апреля", "мая", "июня", "июля",
+                               "августа", "сентября", "октября", "ноября", "декабря" };
 
 static void set_brightness(int pct)
 {
@@ -51,9 +58,10 @@ static lv_obj_t *mk_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t co
     return l;
 }
 
-static void qr_close_cb(lv_event_t *e)
+static void tap_cb(lv_event_t *e)
 {
-    ui_toggle_qr();
+    if (!ui_is_awake()) ui_wake();      // первое касание приглушённого экрана только будит его
+    else ui_toggle_qr();
 }
 
 void ui_init(void)
@@ -62,42 +70,33 @@ void ui_init(void)
     lv_obj_set_style_bg_color(s_scr, C_BG, 0);
     lv_obj_set_style_bg_opa(s_scr, LV_OPA_COVER, 0);
     lv_obj_remove_flag(s_scr, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_scr, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(s_scr, tap_cb, LV_EVENT_CLICKED, NULL);
+
+    s_main = lv_obj_create(s_scr);
+    lv_obj_remove_style_all(s_main);
+    lv_obj_set_size(s_main, LV_PCT(100), LV_PCT(100));
+    lv_obj_remove_flag(s_main, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     // Верхняя строка: Wi-Fi слева, батарея справа
-    l_wifi = mk_label(s_scr, &font_cube_20, C_MUTED);
+    l_wifi = mk_label(s_main, &font_cube_20, C_MUTED);
     lv_obj_align(l_wifi, LV_ALIGN_TOP_LEFT, 34, 26);
     lv_obj_set_width(l_wifi, 260);
     lv_label_set_long_mode(l_wifi, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(l_wifi, LV_TEXT_ALIGN_LEFT, 0);
-    l_batt = mk_label(s_scr, &font_cube_20, C_MUTED);
+    l_batt = mk_label(s_main, &font_cube_20, C_MUTED);
     lv_obj_align(l_batt, LV_ALIGN_TOP_RIGHT, -34, 26);
 
-    l_title = mk_label(s_scr, &font_cube_20, C_MUTED);
-    lv_label_set_text(l_title, "CAT CUBE");
-    lv_obj_set_style_text_letter_space(l_title, 4, 0);
-    lv_obj_align(l_title, LV_ALIGN_TOP_MID, 0, 90);
+    // Большие часы и дата
+    l_time = mk_label(s_main, &font_cube_clock, C_TEXT);
+    lv_obj_align(l_time, LV_ALIGN_CENTER, 0, -30);
+    l_date = mk_label(s_main, &font_cube_28, C_MUTED);
+    lv_obj_set_width(l_date, 420);
+    lv_label_set_long_mode(l_date, LV_LABEL_LONG_WRAP);
+    lv_obj_align(l_date, LV_ALIGN_CENTER, 0, 72);
 
-    l_ip = mk_label(s_scr, &font_cube_44, C_TEXT);
-    lv_obj_align(l_ip, LV_ALIGN_TOP_MID, 0, 122);
-
-    l_sub = mk_label(s_scr, &font_cube_20, C_ACCENT);
-    lv_obj_align(l_sub, LV_ALIGN_TOP_MID, 0, 180);
-
-    l_info = mk_label(s_scr, &font_cube_20, C_TEXT);
-    lv_obj_set_width(l_info, 420);
-    lv_label_set_long_mode(l_info, LV_LABEL_LONG_WRAP);
-    lv_obj_align(l_info, LV_ALIGN_TOP_MID, 0, 228);
-
-    l_storage = mk_label(s_scr, &font_cube_20, C_MUTED);
-    lv_obj_align(l_storage, LV_ALIGN_BOTTOM_MID, 0, -112);
-
-    l_last = mk_label(s_scr, &font_cube_20, C_GREEN);
-    lv_obj_set_width(l_last, 420);
-    lv_label_set_long_mode(l_last, LV_LABEL_LONG_DOT);
-    lv_obj_align(l_last, LV_ALIGN_BOTTOM_MID, 0, -76);
-
-    l_hint = mk_label(s_scr, &font_cube_20, C_MUTED);
-    lv_label_set_text(l_hint, "KEY — QR-код  ·  PWR — экран");
+    l_hint = mk_label(s_main, &font_cube_20, C_MUTED);
+    lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
     lv_obj_align(l_hint, LV_ALIGN_BOTTOM_MID, 0, -30);
 
     // Слой с QR-кодом (белый фон, чтобы телефон легко считал)
@@ -107,16 +106,21 @@ void ui_init(void)
     lv_obj_set_style_bg_color(s_qr_layer, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(s_qr_layer, LV_OPA_COVER, 0);
     lv_obj_add_flag(s_qr_layer, LV_OBJ_FLAG_HIDDEN | LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(s_qr_layer, qr_close_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(s_qr_layer, tap_cb, LV_EVENT_CLICKED, NULL);
+    l_qr_time = mk_label(s_qr_layer, &font_cube_28, lv_color_black());
+    lv_obj_align(l_qr_time, LV_ALIGN_TOP_MID, 0, 22);
     s_qr = lv_qrcode_create(s_qr_layer);
-    lv_qrcode_set_size(s_qr, 330);
+    lv_qrcode_set_size(s_qr, 290);
     lv_qrcode_set_dark_color(s_qr, lv_color_black());
     lv_qrcode_set_light_color(s_qr, lv_color_white());
-    lv_obj_align(s_qr, LV_ALIGN_TOP_MID, 0, 34);
-    l_qr_caption = mk_label(s_qr_layer, &font_cube_20, lv_color_black());
+    lv_obj_align(s_qr, LV_ALIGN_CENTER, 0, -6);
+    lv_obj_remove_flag(s_qr, LV_OBJ_FLAG_CLICKABLE);
+    l_qr_ip = mk_label(s_qr_layer, &font_cube_28, lv_color_black());
+    lv_obj_align(l_qr_ip, LV_ALIGN_BOTTOM_MID, 0, -50);
+    l_qr_caption = mk_label(s_qr_layer, &font_cube_20, lv_color_hex(0x555B66));
     lv_obj_set_width(l_qr_caption, 440);
-    lv_label_set_long_mode(l_qr_caption, LV_LABEL_LONG_WRAP);
-    lv_obj_align(l_qr_caption, LV_ALIGN_BOTTOM_MID, 0, -22);
+    lv_label_set_long_mode(l_qr_caption, LV_LABEL_LONG_DOT);
+    lv_obj_align(l_qr_caption, LV_ALIGN_BOTTOM_MID, 0, -20);
 
     // Слой «Обновление прошивки»
     s_ota_layer = lv_obj_create(s_scr);
@@ -138,16 +142,6 @@ void ui_init(void)
     ui_update();
 }
 
-static void fmt_size(uint64_t b, char *out, size_t size)
-{
-    const char *u[] = { "Б", "КБ", "МБ", "ГБ", "ТБ" };
-    double v = (double)b;
-    int i = 0;
-    while (v >= 1024 && i < 4) { v /= 1024; i++; }
-    if (i == 0) snprintf(out, size, "%u %s", (unsigned)b, u[0]);
-    else snprintf(out, size, v < 10 ? "%.1f %s" : "%.0f %s", v, u[i]);
-}
-
 static const char *batt_symbol(int pct)
 {
     if (pct >= 90) return LV_SYMBOL_BATTERY_FULL;
@@ -159,16 +153,23 @@ static const char *batt_symbol(int pct)
 
 static void fill_qr(const app_state_t *st)
 {
-    char data[160], cap[200];
+    char data[160], ip[64], cap[160];
     if (st->mode == NET_CONNECTED) {
         snprintf(data, sizeof(data), "http://%s/", st->ip);
-        snprintf(cap, sizeof(cap), "Наведите камеру телефона —\nоткроется http://%s", st->ip);
+        snprintf(ip, sizeof(ip), "%s", st->ip);
+        snprintf(cap, sizeof(cap), "Сеть %s", st->ssid);
     } else {
         // QR для подключения к точке доступа кубика (камера iPhone/Android понимает такой формат)
         snprintf(data, sizeof(data), "WIFI:T:WPA;S:%s;P:%s;;", st->ap_ssid, st->ap_pass);
-        snprintf(cap, sizeof(cap), "Сеть %s, пароль %s\nПотом откройте 192.168.4.1", st->ap_ssid, st->ap_pass);
+        snprintf(ip, sizeof(ip), "192.168.4.1");
+        snprintf(cap, sizeof(cap), "Сеть %s, пароль %s", st->ap_ssid, st->ap_pass);
     }
-    lv_qrcode_update(s_qr, data, strlen(data));
+    static char last[160];
+    if (strcmp(last, data) != 0) {          // перерисовываем QR только если адрес изменился
+        snprintf(last, sizeof(last), "%s", data);
+        lv_qrcode_update(s_qr, data, strlen(data));
+    }
+    lv_label_set_text(l_qr_ip, ip);
     lv_label_set_text(l_qr_caption, cap);
 }
 
@@ -176,7 +177,7 @@ void ui_update(void)
 {
     app_state_t st;
     app_state_get(&st);
-    char buf[256], a[32], b[32];
+    char buf[256];
 
     // Wi-Fi
     switch (st.mode) {
@@ -210,41 +211,26 @@ void ui_update(void)
         lv_obj_set_style_text_color(l_batt, (st.batt_percent < 15 && !st.charging) ? C_RED : C_MUTED, 0);
     }
 
-    // Адрес и подсказка
-    if (st.mode == NET_CONNECTED) {
-        lv_label_set_text(l_ip, st.ip);
-        lv_label_set_text(l_sub, "или http://cat-cube.local");
-        lv_label_set_text(l_info, "Откройте адрес в браузере телефона\nили компьютера в этой же сети");
-    } else if (st.mode == NET_SETUP_AP) {
-        lv_label_set_text(l_ip, "192.168.4.1");
-        lv_label_set_text(l_sub, "настройка Wi-Fi");
-        snprintf(buf, sizeof(buf), "Подключите телефон к сети\n%s  (пароль %s)\nи откройте этот адрес", st.ap_ssid, st.ap_pass);
-        lv_label_set_text(l_info, buf);
-    } else {
-        lv_label_set_text(l_ip, "…");
-        lv_label_set_text(l_sub, "");
-        snprintf(buf, sizeof(buf), "Подключаюсь к «%s»…", st.ssid);
-        lv_label_set_text(l_info, buf);
-    }
-
-    // Память
-    if (st.storage_ok) {
-        fmt_size(st.storage_free, a, sizeof(a));
-        fmt_size(st.storage_total, b, sizeof(b));
-        snprintf(buf, sizeof(buf), "%s %s: свободно %s из %s", st.storage_sd ? LV_SYMBOL_SD_CARD : LV_SYMBOL_DRIVE,
-                 st.storage_sd ? "Карта" : "Память", a, b);
-        lv_label_set_text(l_storage, buf);
-    } else {
-        lv_label_set_text(l_storage, LV_SYMBOL_WARNING " Память недоступна");
-    }
-
-    // Последний полученный файл (показываем 3 минуты)
+    // Часы
+    struct tm tm;
     uint32_t now = app_millis();
-    if (st.last_file_ms && now - st.last_file_ms < 3 * 60 * 1000) {
-        snprintf(buf, sizeof(buf), LV_SYMBOL_DOWNLOAD " Получено: %s", st.last_file);
-        lv_label_set_text(l_last, buf);
+    if (clock_local(&tm)) {
+        snprintf(buf, sizeof(buf), "%02d:%02d", tm.tm_hour, tm.tm_min);
+        lv_label_set_text(l_time, buf);
+        lv_label_set_text(l_qr_time, buf);
+        lv_obj_set_style_text_color(l_time, C_TEXT, 0);
+        snprintf(buf, sizeof(buf), "%s, %d %s", WDAY[tm.tm_wday], tm.tm_mday, MONTH[tm.tm_mon]);
+        lv_label_set_text(l_date, buf);
+        // Раз в минуту чуть сдвигаем картинку, чтобы цифры не выжгли AMOLED
+        if (tm.tm_min != s_shift_min) {
+            s_shift_min = tm.tm_min;
+            lv_obj_set_pos(s_main, (tm.tm_min % 5) * 3 - 6, ((tm.tm_min / 5) % 5) * 3 - 6);
+        }
     } else {
-        lv_label_set_text(l_last, "");
+        lv_label_set_text(l_time, "--:--");
+        lv_label_set_text(l_qr_time, "");
+        lv_obj_set_style_text_color(l_time, C_MUTED, 0);
+        lv_label_set_text(l_date, st.mode == NET_CONNECTED ? "Время задаётся…" : "Время не задано — откройте\nстраницу кубика с телефона");
     }
 
     // Обновление прошивки
@@ -258,8 +244,9 @@ void ui_update(void)
         lv_obj_add_flag(s_ota_layer, LV_OBJ_FLAG_HIDDEN);
     }
 
-    // QR: обновляем данные и закрываем сам через 90 с
+    // QR: обновляем данные (сеть могла смениться) и закрываем сам через 90 с
     if (s_qr_open) {
+        fill_qr(&st);
         if (now - s_qr_opened_ms > QR_AUTOCLOSE_MS) ui_toggle_qr();
     }
 
