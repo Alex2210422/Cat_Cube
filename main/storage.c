@@ -54,7 +54,7 @@ static void set_owner(bool usb)
         return;
     }
     s_on_usb = usb;
-    ESP_LOGI(TAG, usb ? "Память отдана компьютеру" : "Память у кубика");
+    ESP_LOGI(TAG, "%s", usb ? "Память отдана компьютеру" : "Память у кубика");
 }
 
 static esp_err_t init_usb_disk(void)
