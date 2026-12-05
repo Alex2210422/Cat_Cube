@@ -243,9 +243,8 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
         <div class="card" id="recentList"></div>
       </div>
       <div class="panel">
-        <h4 data-t="clip"></h4>
-        <textarea class="field clip" id="clipText" spellcheck="false"></textarea>
-        <div class="seg"><button class="btn" id="clipSend" data-t="clipSend"></button><button class="btn ghost" id="clipCopy" data-t="clipCopy"></button></div>
+        <textarea class="field clip" id="clipText" spellcheck="false" style="margin-top:0"></textarea>
+        <div class="seg"><button class="btn ghost" id="clipSend" data-t="clipSend"></button><button class="btn ghost" id="clipCopy" data-t="clipCopy"></button></div>
       </div>
       <div class="panel">
         <div class="rt"><span id="storName"></span><span id="storFree"></span></div>
@@ -402,7 +401,7 @@ var T = {
     search: "Поиск", empty: "Папка пуста", nothing: "Ничего не найдено", fAll: "Все", fImg: "Фото", fVideo: "Видео", fWord: "Word", fExcel: "Excel", fPdf: "PDF", fOther: "Другое", root: "CubiX",
     open: "Открыть", download: "Скачать", rename: "Переименовать", del: "Удалить", cancel: "Отмена",
     newDir: "Название новой папки:", newName: "Новое имя:", confirmDel: "Удалить «{0}»?", confirmDelN: "Удалить выбранное ({0})?",
-    deleted: "Удалено", renamed: "Переименовано", created: "Папка создана", uploadedN: "Загружено файлов: {0}",
+    deleted: "Удалено", renamed: "Переименовано", created: "Папка создана", uploadedN: "Загружено файлов: {0}", upErrN: "Не загрузилось: {0}",
     error: "Ошибка: {0}", offline: "Нет связи с кубиком", selected: "Выбрано: {0}", all: "Все",
     agoNow: "только что", agoS: "{0} с назад", agoM: "{0} мин назад",
     sd: "Карта microSD", flash: "Память кубика", free: "свободно {0} из {1}",
@@ -439,7 +438,7 @@ var T = {
     search: "Search", empty: "Folder is empty", nothing: "Nothing found", fAll: "All", fImg: "Photos", fVideo: "Video", fWord: "Word", fExcel: "Excel", fPdf: "PDF", fOther: "Other", root: "CubiX",
     open: "Open", download: "Download", rename: "Rename", del: "Delete", cancel: "Cancel",
     newDir: "New folder name:", newName: "New name:", confirmDel: "Delete “{0}”?", confirmDelN: "Delete selected ({0})?",
-    deleted: "Deleted", renamed: "Renamed", created: "Folder created", uploadedN: "Files uploaded: {0}",
+    deleted: "Deleted", renamed: "Renamed", created: "Folder created", uploadedN: "Files uploaded: {0}", upErrN: "Not uploaded: {0}",
     error: "Error: {0}", offline: "Can't reach CubiX", selected: "Selected: {0}", all: "All",
     agoNow: "just now", agoS: "{0} s ago", agoM: "{0} min ago",
     sd: "microSD card", flash: "Internal memory", free: "{0} free of {1}",
@@ -704,7 +703,10 @@ function show(name, noPush) {
 }
 window.addEventListener("popstate", function (e) { var st = e.state || { s: "home" }; if (st.s === "browse") cwd = st.p || ""; show(st.s, true); });
 document.querySelectorAll("[data-home]").forEach(function (b) { b.onclick = function () { show("home"); }; });
-$("goSend").onclick = function () { show("send"); };
+$("goSend").onclick = function () {
+  if (st && st.usb && st.usb.state === "pc") return toast(t("usbBusy"));
+  $("fileIn").click();
+};
 $("goBrowse").onclick = $("recentAll").onclick = function () { cwd = ""; show("browse"); };
 $("setBtn").onclick = function () { show("settings"); };
 
@@ -783,7 +785,7 @@ function pump() {
   for (var i = 0; i < queue.length; i++) if (queue[i].state === "queued") { job = queue[i]; break; }
   if (!job) {
     if (batch.total) {
-      toast(t("uploadedN", batch.done)); batch = { total: 0, done: 0 }; poll();
+      toast(batch.done < batch.total ? t("upErrN", batch.total - batch.done) : t("uploadedN", batch.done)); batch = { total: 0, done: 0 }; poll();
       if (screen === "browse") loadDir();
     }
     updateDock(); return;
