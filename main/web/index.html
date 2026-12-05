@@ -15,14 +15,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c1016; --card: #151b23; --card2: #1d2530; --text: #e7ecf2; --muted: #8b95a3;
-    --line: #26303b; --accent: #5b93ff; --accent-soft: #172440; --green: #3fb950; --green-soft: #12261a;
+    --bg: #000000; --card: #1c1c1e; --card2: #2c2c2e; --text: #f2f2f7; --muted: #8e8e93;
+    --line: #2c2c2e; --accent: #5b93ff; --accent-soft: #172440; --green: #3fb950; --green-soft: #12261a;
     --red: #f85149; --on-accent: #ffffff; --shadow: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c1016; --card: #151b23; --card2: #1d2530; --text: #e7ecf2; --muted: #8b95a3;
-  --line: #26303b; --accent: #5b93ff; --accent-soft: #172440; --green: #3fb950; --green-soft: #12261a;
+  --bg: #000000; --card: #1c1c1e; --card2: #2c2c2e; --text: #f2f2f7; --muted: #8e8e93;
+  --line: #2c2c2e; --accent: #5b93ff; --accent-soft: #172440; --green: #3fb950; --green-soft: #12261a;
   --red: #f85149; --on-accent: #ffffff; --shadow: none; color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -44,6 +44,7 @@ header h1 { flex: 1; min-width: 0; margin: 0; font-size: 22px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 600; flex: none; }
 .chip.soft { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .back { width: 36px; height: 40px; display: grid; place-items: center; color: var(--accent); margin-left: -8px; flex: none; }
+.batt { flex: none; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; margin-right: 2px; }
 .sub { color: var(--muted); font-size: 14px; margin: -4px 2px 16px; }
 .demo { background: #fff4d6; color: #6b4e00; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
 :root[data-theme="dark"] .demo { background: #2e2610; color: #f0d58a; }
@@ -219,6 +220,7 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
   <section id="home" class="hidden">
     <header>
       <h1><span class="logo"><svg class="i"><use href="#i-cube"/></svg></span>CubiX</h1>
+      <span class="batt hidden" id="battHdr"></span>
       <button class="chip" id="themeBtn" aria-label="theme"><svg class="i"><use id="themeIco" href="#i-moon"/></svg></button>
       <button class="chip" id="setBtn" aria-label="settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </header>
@@ -339,6 +341,11 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
         <div class="note" data-t="usbNote"></div>
       </div>
       <div class="panel">
+        <h4 data-t="justGot"></h4>
+        <select class="field" id="recentSel"></select>
+        <div class="note" data-t="recentNote"></div>
+      </div>
+      <div class="panel">
         <h4 data-t="night"></h4>
         <div class="seg" style="margin-top:0"><button class="btn" id="nrOn" data-t="on"></button><button class="btn" id="nrOff" data-t="off"></button></div>
         <div class="kv" style="margin-top:10px"><span data-t="nightAt"></span><input class="field" type="time" id="nrTime" style="width:130px;height:40px"></div>
@@ -419,7 +426,7 @@ var T = {
     usbRefresh: "Обновить", usbCubeT: "Файлы у кубика", usbCubeX: "Компьютер подключён, но сейчас не видит файлы.", usbGive: "Отдать компьютеру",
     usbConfirm: "Сменить режим USB? Кубик перезапустится.", usbBusy: "Файлы сейчас у компьютера — нажмите «Обновить» на главной",
     clip: "Буфер обмена", clipSend: "Отправить", clipCopy: "Скопировать", clipSent: "Текст сохранён на кубике", clipCopied: "Скопировано",
-    night: "Ночная перезагрузка", on: "Включена", off: "Выключена", nightAt: "Время", nightSaved: "Сохранено",
+    night: "Ночная перезагрузка", on: "Включена", off: "Выключена", nightAt: "Время", nightSaved: "Сохранено", recentOff: "Не показывать", recentS: "{0} с", recentMin: "1 минута", recentNote: "Сколько новые файлы видны на главной в блоке «Только что получено». Сами файлы всегда есть в «Просмотреть».",
     nightNote: "Раз в сутки кубик тихо перезапускается, чтобы работать стабильно. Только когда он не занят: никто не загружает файлы, USB не у компьютера, экран погас. Если в это время занят — попробует в течение часа.",
     lastReset: "Последний перезапуск",
     clock: "Часы", cubeTime: "Время на кубике", phoneTime: "Взять время с телефона", tz: "Часовой пояс", timeSet: "Время на кубике обновлено", notSet: "не задано",
@@ -456,7 +463,7 @@ var T = {
     usbRefresh: "Refresh", usbCubeT: "Files are with CubiX", usbCubeX: "A computer is connected but cannot see the files now.", usbGive: "Give back to the computer",
     usbConfirm: "Change USB mode? CubiX will restart.", usbBusy: "The files are with the computer, press Refresh on the home screen",
     clip: "Clipboard", clipSend: "Send", clipCopy: "Copy", clipSent: "Text saved on CubiX", clipCopied: "Copied",
-    night: "Nightly restart", on: "On", off: "Off", nightAt: "Time", nightSaved: "Saved",
+    night: "Nightly restart", on: "On", off: "Off", nightAt: "Time", nightSaved: "Saved", recentOff: "Don't show", recentS: "{0} s", recentMin: "1 minute", recentNote: "How long new files stay in the Just received block on the home screen. The files are always in Browse.",
     nightNote: "Once a day CubiX quietly restarts to stay stable. Only when idle: no uploads, USB not with a computer, screen off. If busy, it retries within an hour.",
     lastReset: "Last restart",
     clock: "Clock", cubeTime: "CubiX time", phoneTime: "Take time from this phone", tz: "Time zone", timeSet: "CubiX time updated", notSet: "not set",
@@ -550,6 +557,7 @@ var api = {
   reboot: function () { return api.post("/api/reboot"); },
   clipGet: function () { return fetch("/api/clip", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); },
   clipSet: function (txt) { return api.post("/api/clip", txt, "text/plain; charset=utf-8"); },
+  recent: function (sec) { return api.post("/api/recent?s=" + sec); },
   night: function (on, min) { return api.post("/api/night?on=" + (on ? 1 : 0) + "&min=" + min); },
   usbMode: function (m) { return api.post("/api/usb?mode=" + m); },
   usbRefresh: function () { return api.post("/api/usb/refresh"); },
@@ -590,16 +598,17 @@ if (demo) (function () {
   function wait(ms, v) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms); }); }
   api.status = function () {
     var used = 0; Object.keys(fs).forEach(function (k) { fs[k].forEach(function (x) { used += x.s; }); });
-    var rec = recent.filter(function (r) { return (Date.now() - r.at) / 1000 < 180; }).reverse()
+    var rec = recent.filter(function (r) { return (Date.now() - r.at) / 1000 < dkeep; }).reverse()
       .map(function (r) { return { path: r.path, size: r.size, age: Math.floor((Date.now() - r.at) / 1000) }; });
     return wait(120, { name: "CubiX", ver: "demo", mode: wifi.mode, ssid: wifi.ssid, ip: wifi.ip, ap: "CubiX-1A2B", rssi: -58,
       uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz, usb: dusb, night: dnight, lastReset: "planned: nightly",
       batt: { ok: true, present: true, pct: 76, mv: 3940, chg: false, usb: false },
-      storage: { ok: true, sd: true, total: 31914983424, free: 31914983424 - 2147483648 - used }, recent: rec, recentKeep: 180 });
+      storage: { ok: true, sd: true, total: 31914983424, free: 31914983424 - 2147483648 - used }, recent: rec, recentKeep: dkeep });
   };
-  var dclip = "Sample clipboard text", dnight = { on: true, min: 240 };
+  var dkeep = 30, dclip = "Sample clipboard text", dnight = { on: true, min: 240 };
   api.clipGet = function () { return wait(100, dclip); };
   api.clipSet = function (t) { dclip = t; return wait(150, { ok: true }); };
+  api.recent = function (sec) { dkeep = sec; return wait(150, { ok: true }); };
   api.night = function (on, min) { dnight = { on: on, min: min }; return wait(150, { ok: true }); };
   api.list = function (p) {
     if (dusb.state === "pc") return wait(100).then(function () { throw new Error("503"); });
@@ -745,7 +754,9 @@ function renderStatus() {
   if (!st) return;
   renderUsb();
   var b = st.batt, line = st.mode === "ap" ? t("setupMode", st.ap) : (st.ssid ? "Wi-Fi " + st.ssid : "");
-  if (b && b.ok && b.present) line += " · 🔋 " + b.pct + "%" + (b.chg ? " ⚡" : "");
+  var hasB = !!(b && b.ok && b.present);
+  $("battHdr").classList.toggle("hidden", !hasB);
+  if (hasB) $("battHdr").textContent = "🔋 " + b.pct + "%" + (b.chg ? " ⚡" : "");
   $("devLine").textContent = line;
   var s = st.storage;
   if (s && s.ok && s.total) {
@@ -756,7 +767,7 @@ function renderStatus() {
   var rec = st.recent || [];
   $("recent").classList.toggle("hidden", !rec.length);
   if (rec.length) {
-    var keep = st.recentKeep || 180;
+    var keep = st.recentKeep || 30;
     $("recentBar").style.width = Math.max(0, 100 * (keep - rec[0].age) / keep) + "%";
     $("recentList").innerHTML = rec.slice(0, 5).map(function (r) {
       var name = r.path.split("/").pop(), it = { n: name, d: false, s: r.size };
@@ -969,6 +980,11 @@ function renderSettings() {
   var s = st.storage;
   $("sStor").textContent = s && s.ok ? (s.sd ? t("sd") : t("flash")) + ", " + t("free", fmtSize(s.free), fmtSize(s.total)) : "—";
   $("sUp").textContent = fmtUp(st.uptime || 0);
+  if (document.activeElement !== $("recentSel")) {
+    $("recentSel").innerHTML = [0, 5, 10, 15, 30, 60].map(function (v) {
+      return '<option value="' + v + '">' + (v === 0 ? t("recentOff") : v === 60 ? t("recentMin") : t("recentS", v)) + "</option>"; }).join("");
+    $("recentSel").value = String(st.recentKeep == null ? 30 : st.recentKeep);
+  }
   if (st.timeOk) {
     var d = new Date((st.time + st.tz * 60) * 1000);
     $("sTime").textContent = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") + " · " + tzName(st.tz);
@@ -1014,6 +1030,10 @@ function saveNight(on) {
   renderSettings();
   api.night(on, min).then(function () { toast(t("nightSaved")); }).catch(function (e) { toast(t("error", e.message)); });
 }
+$("recentSel").onchange = function () {
+  var v = +this.value;
+  api.recent(v).then(function () { if (st) st.recentKeep = v; toast(t("nightSaved")); poll(); }).catch(function (e) { toast(t("error", e.message)); });
+};
 $("nrOn").onclick = function () { saveNight(true); };
 $("nrOff").onclick = function () { saveNight(false); };
 $("nrTime").onchange = function () { saveNight(); };

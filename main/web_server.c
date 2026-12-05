@@ -25,6 +25,7 @@
 #include "wifi_mgr.h"
 #include "clock.h"
 #include "health.h"
+#include "nvs.h"
 
 static const char *TAG = "web";
 static const char *usb_state_name(usb_state_t s);
@@ -35,7 +36,24 @@ extern const char index_html_end[]   asm("_binary_index_html_end");
 #define IO_BUF_SIZE   (16 * 1024)
 #define PATH_MAX_LEN  512
 #define RECENT_MAX    12
-#define RECENT_KEEP_S 180     // «Только что получено» хранится 3 минуты
+#define RECENT_KEEP_DEF 30    // «Just received» по умолчанию 30 с (0 = выключено)
+
+static int s_recent_keep = -1;  // секунды, читается из NVS при первом обращении
+
+static bool recent_keep_ok(int v) { return v == 0 || v == 5 || v == 10 || v == 15 || v == 30 || v == 60; }
+
+static int recent_keep(void)
+{
+    if (s_recent_keep < 0) {
+        s_recent_keep = RECENT_KEEP_DEF;
+        nvs_handle_t h; uint8_t v;
+        if (nvs_open("web", NVS_READONLY, &h) == ESP_OK) {
+            if (nvs_get_u8(h, "recent", &v) == ESP_OK && recent_keep_ok(v)) s_recent_keep = v;
+            nvs_close(h);
+        }
+    }
+    return s_recent_keep;
+}
 
 typedef struct {
     char path[200];           // путь относительно корня
@@ -229,10 +247,11 @@ static esp_err_t h_status(httpd_req_t *req)
 
     cJSON *rec = cJSON_AddArrayToObject(r, "recent");
     uint32_t now = app_millis();
+    int keep = recent_keep();
     xSemaphoreTake(s_recent_lock, portMAX_DELAY);
     for (int i = s_recent_n - 1; i >= 0; i--) {
         uint32_t age = (now - s_recent[i].at_ms) / 1000;
-        if (age > RECENT_KEEP_S) continue;
+        if (age >= (uint32_t)keep) continue;
         cJSON *it = cJSON_CreateObject();
         cJSON_AddStringToObject(it, "path", s_recent[i].path);
         cJSON_AddNumberToObject(it, "size", s_recent[i].size);
@@ -240,7 +259,7 @@ static esp_err_t h_status(httpd_req_t *req)
         cJSON_AddItemToArray(rec, it);
     }
     xSemaphoreGive(s_recent_lock);
-    cJSON_AddNumberToObject(r, "recentKeep", RECENT_KEEP_S);
+    cJSON_AddNumberToObject(r, "recentKeep", keep);
     return send_json(req, r);
 }
 
@@ -674,6 +693,21 @@ static esp_err_t h_night(httpd_req_t *req)
     return send_ok(req);
 }
 
+// POST /api/recent?s=<0|5|10|15|30|60> — сколько секунд показывать «Just received»
+static esp_err_t h_recent(httpd_req_t *req)
+{
+    char v[8];
+    if (!get_param(req, "s", v, sizeof(v)) || !recent_keep_ok(atoi(v))) return send_err(req, "400 Bad Request", "bad value");
+    s_recent_keep = atoi(v);
+    nvs_handle_t h;
+    if (nvs_open("web", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_u8(h, "recent", (uint8_t)s_recent_keep);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+    return send_ok(req);
+}
+
 /* ------------------------------------------------------------------ буфер обмена */
 
 #define CLIP_NAME "Clipboard.txt"
@@ -791,6 +825,7 @@ esp_err_t web_server_start(void)
         { .uri = "/api/wifi/forget", .method = HTTP_POST, .handler = h_wifi_forget },
         { .uri = "/api/ota",         .method = HTTP_POST, .handler = h_ota },
         { .uri = "/api/night",       .method = HTTP_POST, .handler = h_night },
+        { .uri = "/api/recent",      .method = HTTP_POST, .handler = h_recent },
         { .uri = "/api/clip",        .method = HTTP_GET,  .handler = g_clip_get },
         { .uri = "/api/clip",        .method = HTTP_POST, .handler = g_clip_set },
         { .uri = "/api/time",        .method = HTTP_POST, .handler = h_time },
