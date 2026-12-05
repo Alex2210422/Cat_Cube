@@ -584,7 +584,7 @@ static void ota_progress(bool running, int pct)
     app_state_unlock();
 }
 
-// POST /api/ota — тело запроса = файл cat_cube.bin
+// POST /api/ota — тело запроса = файл cubix.bin (принимается и старое имя проекта cat_cube)
 static esp_err_t h_ota(httpd_req_t *req)
 {
     const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
@@ -613,7 +613,7 @@ static esp_err_t h_ota(httpd_req_t *req)
             const esp_image_header_t *ih = (const esp_image_header_t *)buf;
             const esp_app_desc_t *nd = (const esp_app_desc_t *)(buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t));
             if (ih->magic != ESP_IMAGE_HEADER_MAGIC || ih->chip_id != ESP_CHIP_ID_ESP32S3) { err = "not an ESP32-S3 firmware"; break; }
-            if (nd->magic_word != ESP_APP_DESC_MAGIC_WORD || strncmp(nd->project_name, "cat_cube", sizeof(nd->project_name)) != 0) {
+            if (nd->magic_word != ESP_APP_DESC_MAGIC_WORD || (strncmp(nd->project_name, "cubix", sizeof(nd->project_name)) != 0 && strncmp(nd->project_name, "cat_cube", sizeof(nd->project_name)) != 0)) {
                 err = "not a CubiX firmware"; break;
             }
             ESP_LOGI(TAG, "Updating to version %s", nd->version);

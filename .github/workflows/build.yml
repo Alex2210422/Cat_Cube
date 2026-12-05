@@ -25,9 +25,9 @@ jobs:
           # при ошибке показать сразу все ошибки компиляции
           idf.py build || { ninja -C build -k 0 2>&1 | grep -E -B2 -A6 'error:' | head -300; exit 1; }
           mkdir -p out
-          cp build/cat_cube.bin out/cat_cube.bin
+          cp build/cubix.bin out/cubix.bin
           # Полный образ для первой прошивки через USB (записывать с адреса 0x0)
-          cd build && python -m esptool --chip esp32s3 merge_bin -o ../out/cat_cube_full.bin @flash_args && cd ..
+          cd build && python -m esptool --chip esp32s3 merge_bin -o ../out/cubix_full.bin @flash_args && cd ..
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cat_cube-firmware
+          name: cubix-firmware
           path: out/*.bin
 
       - name: Publish release
@@ -48,9 +48,9 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: CubiX 1.0.${{ github.run_number }}
           body: |
-            **cat_cube.bin** — обновление по Wi-Fi: страница кубика → ⚙ Настройки → «Обновить прошивку».
-            **cat_cube_full.bin** — первая прошивка через USB-кабель с компьютера (адрес 0x0), см. README.
+            **cubix.bin** — обновление по Wi-Fi: страница кубика → ⚙ Настройки → «Обновить прошивку».
+            **cubix_full.bin** — первая прошивка через USB-кабель с компьютера (адрес 0x0), см. README.
           files: |
-            out/cat_cube.bin
-            out/cat_cube_full.bin
+            out/cubix.bin
+            out/cubix_full.bin
           make_latest: true

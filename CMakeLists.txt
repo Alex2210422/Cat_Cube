@@ -8,4 +8,4 @@ else()
 endif()
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(cat_cube)
+project(cubix)
