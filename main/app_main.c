@@ -1,4 +1,4 @@
-// Cat Cube — прошивка кубика на Waveshare ESP32-S3-Touch-AMOLED-2.16.
+// CubiX — прошивка кубика на Waveshare ESP32-S3-Touch-AMOLED-2.16.
 // Этап 1: экран, тач, питание, кнопки, Wi-Fi, обновление по воздуху с откатом.
 // Этап 2: веб-страница обмена файлами (телефон -> кубик -> компьютер), часы.
 #include <stdio.h>
@@ -75,7 +75,7 @@ static void confirm_firmware_task(void *arg)
 void app_main(void)
 {
     const esp_app_desc_t *d = esp_app_get_description();
-    ESP_LOGI(TAG, "Cat Cube, версия %s", d->version);
+    ESP_LOGI(TAG, "CubiX, версия %s", d->version);
 
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {

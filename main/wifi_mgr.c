@@ -179,7 +179,7 @@ void wifi_mgr_start(void)
     ESP_ERROR_CHECK(esp_netif_init());
     s_sta = esp_netif_create_default_wifi_sta();
     s_ap = esp_netif_create_default_wifi_ap();
-    esp_netif_set_hostname(s_sta, "cat-cube");
+    esp_netif_set_hostname(s_sta, "cubix");
 
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
@@ -187,11 +187,11 @@ void wifi_mgr_start(void)
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event, NULL);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, NULL);
 
-    // Точка доступа: имя CatCube-XXXX (по MAC), пароль из настроек
+    // Точка доступа: имя CubiX-XXXX (по MAC), пароль из настроек
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
     wifi_config_t ap = { 0 };
-    snprintf((char *)ap.ap.ssid, sizeof(ap.ap.ssid), "CatCube-%02X%02X", mac[4], mac[5]);
+    snprintf((char *)ap.ap.ssid, sizeof(ap.ap.ssid), "CubiX-%02X%02X", mac[4], mac[5]);
     ap.ap.ssid_len = strlen((char *)ap.ap.ssid);
     load_ap_pass((char *)ap.ap.password, sizeof(ap.ap.password));
     ap.ap.authmode = WIFI_AUTH_WPA2_PSK;
@@ -226,10 +226,10 @@ void wifi_mgr_start(void)
     s_connect_start_ms = app_millis();
     ESP_ERROR_CHECK(esp_wifi_start());
 
-    // mDNS: адрес http://cat-cube.local
+    // mDNS: адрес http://cubix.local
     if (mdns_init() == ESP_OK) {
-        mdns_hostname_set("cat-cube");
-        mdns_instance_name_set("Cat Cube");
+        mdns_hostname_set("cubix");
+        mdns_instance_name_set("CubiX");
         mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
     }
 

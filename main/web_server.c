@@ -193,7 +193,7 @@ static esp_err_t h_status(httpd_req_t *req)
     app_state_get(&st);
     const esp_app_desc_t *d = esp_app_get_description();
     cJSON *r = cJSON_CreateObject();
-    cJSON_AddStringToObject(r, "name", "Cat Cube");
+    cJSON_AddStringToObject(r, "name", "CubiX");
     cJSON_AddStringToObject(r, "ver", d->version);
     cJSON_AddStringToObject(r, "mode", mode_name(st.mode));
     cJSON_AddStringToObject(r, "ssid", st.ssid);
@@ -595,7 +595,7 @@ static esp_err_t h_ota(httpd_req_t *req)
             const esp_app_desc_t *nd = (const esp_app_desc_t *)(buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t));
             if (ih->magic != ESP_IMAGE_HEADER_MAGIC || ih->chip_id != ESP_CHIP_ID_ESP32S3) { err = "not an ESP32-S3 firmware"; break; }
             if (nd->magic_word != ESP_APP_DESC_MAGIC_WORD || strncmp(nd->project_name, "cat_cube", sizeof(nd->project_name)) != 0) {
-                err = "not a Cat Cube firmware"; break;
+                err = "not a CubiX firmware"; break;
             }
             ESP_LOGI(TAG, "Обновление на версию %s", nd->version);
             if (esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) { err = "ota begin failed"; break; }
@@ -676,7 +676,7 @@ static esp_err_t h_night(httpd_req_t *req)
 
 /* ------------------------------------------------------------------ буфер обмена */
 
-#define CLIP_NAME "Буфер обмена.txt"
+#define CLIP_NAME "Clipboard.txt"
 #define CLIP_MAX  (64 * 1024)
 
 // GET /api/clip — текст из файла «Буфер обмена.txt» (его можно поменять и с компьютера)

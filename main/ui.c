@@ -38,9 +38,9 @@ static bool s_screen_off = false;
 static int s_brightness = -1;
 static int s_shift_min = -1;
 
-static const char *WDAY[] = { "Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб" };
-static const char *MONTH[] = { "января", "февраля", "марта", "апреля", "мая", "июня", "июля",
-                               "августа", "сентября", "октября", "ноября", "декабря" };
+static const char *WDAY[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+static const char *MONTH[] = { "January", "February", "March", "April", "May", "June", "July",
+                               "August", "September", "October", "November", "December" };
 
 static void set_brightness(int pct)
 {
@@ -103,7 +103,7 @@ void ui_init(void)
     lv_obj_align(l_date, LV_ALIGN_CENTER, 0, 72);
 
     l_hint = mk_label(s_main, &font_cube_20, C_MUTED);
-    lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
+    lv_label_set_text(l_hint, "Tap the screen for QR code");
     lv_obj_set_width(l_hint, 400);
     lv_label_set_long_mode(l_hint, LV_LABEL_LONG_WRAP);
     lv_obj_align(l_hint, LV_ALIGN_BOTTOM_MID, 0, -28);
@@ -178,12 +178,12 @@ static void fill_qr(const app_state_t *st)
     if (st->mode == NET_CONNECTED) {
         snprintf(data, sizeof(data), "http://%s/", st->ip);
         snprintf(ip, sizeof(ip), "%s", st->ip);
-        snprintf(cap, sizeof(cap), "Сеть %s", st->ssid);
+        snprintf(cap, sizeof(cap), "Network %s", st->ssid);
     } else {
         // QR для подключения к точке доступа кубика (камера iPhone/Android понимает такой формат)
         snprintf(data, sizeof(data), "WIFI:T:WPA;S:%s;P:%s;;", st->ap_ssid, st->ap_pass);
         snprintf(ip, sizeof(ip), "192.168.4.1");
-        snprintf(cap, sizeof(cap), "Сеть %s, пароль %s", st->ap_ssid, st->ap_pass);
+        snprintf(cap, sizeof(cap), "Network %s, password %s", st->ap_ssid, st->ap_pass);
     }
     static char last[160];
     if (strcmp(last, data) != 0) {          // перерисовываем QR только если адрес изменился
@@ -211,7 +211,7 @@ void ui_update(void)
         lv_obj_set_style_text_color(l_wifi, C_WARN, 0);
         break;
     case NET_SETUP_AP:
-        snprintf(buf, sizeof(buf), LV_SYMBOL_SETTINGS " Настройка");
+        snprintf(buf, sizeof(buf), LV_SYMBOL_SETTINGS " Setup");
         lv_obj_set_style_text_color(l_wifi, C_WARN, 0);
         break;
     default:
@@ -240,7 +240,7 @@ void ui_update(void)
         lv_label_set_text(l_time, buf);
         lv_label_set_text(l_qr_time, buf);
         lv_obj_set_style_text_color(l_time, C_TEXT, 0);
-        snprintf(buf, sizeof(buf), "%s, %d %s", WDAY[tm.tm_wday], tm.tm_mday, MONTH[tm.tm_mon]);
+        snprintf(buf, sizeof(buf), "%s, %s %d", WDAY[tm.tm_wday], MONTH[tm.tm_mon], tm.tm_mday);
         lv_label_set_text(l_date, buf);
         // Раз в минуту чуть сдвигаем картинку, чтобы цифры не выжгли AMOLED
         if (tm.tm_min != s_shift_min) {
@@ -251,7 +251,7 @@ void ui_update(void)
         lv_label_set_text(l_time, "--:--");
         lv_label_set_text(l_qr_time, "");
         lv_obj_set_style_text_color(l_time, C_MUTED, 0);
-        lv_label_set_text(l_date, st.mode == NET_CONNECTED ? "Время задаётся…" : "Время не задано — откройте\nстраницу кубика с телефона");
+        lv_label_set_text(l_date, st.mode == NET_CONNECTED ? "Setting time…" : "Time not set: open the\nCubiX page on your phone");
     }
 
     // USB-флешка
@@ -259,17 +259,17 @@ void ui_update(void)
     if (us == USB_PC || us == USB_CUBE) {
         lv_obj_remove_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
         lv_obj_set_style_text_color(l_hint, C_MUTED, 0);
-        lv_label_set_text(l_usb_btn, us == USB_PC ? LV_SYMBOL_REFRESH "  Обновить" : LV_SYMBOL_USB "  Отдать компьютеру");
-        lv_label_set_text(l_hint, us == USB_PC ? "Файлы у компьютера. «Обновить» —\nтолько когда копирование закончено"
-                                               : "Файлы у кубика.\nКомпьютер их сейчас не видит");
+        lv_label_set_text(l_usb_btn, us == USB_PC ? LV_SYMBOL_REFRESH "  Refresh" : LV_SYMBOL_USB "  Give to computer");
+        lv_label_set_text(l_hint, us == USB_PC ? "Files are with the computer.\nRefresh only after copying is done"
+                                               : "Files are with CubiX.\nThe computer cannot see them now");
     } else {
         lv_obj_add_flag(s_usb_btn, LV_OBJ_FLAG_HIDDEN);
         if (!st.storage_ok) {
-            lv_label_set_text(l_hint, LV_SYMBOL_WARNING " Память недоступна");
+            lv_label_set_text(l_hint, LV_SYMBOL_WARNING " Storage not available");
         } else if (!st.storage_sd) {
-            lv_label_set_text(l_hint, LV_SYMBOL_SD_CARD " Карта microSD не найдена —\nфайлы во встроенной памяти");
+            lv_label_set_text(l_hint, LV_SYMBOL_SD_CARD " No microSD card:\nfiles in internal memory");
         } else {
-            lv_label_set_text(l_hint, "Нажмите на экран — QR-код");
+            lv_label_set_text(l_hint, "Tap the screen for QR code");
         }
         lv_obj_set_style_text_color(l_hint, st.storage_ok && st.storage_sd ? C_MUTED : C_WARN, 0);
     }
@@ -277,7 +277,7 @@ void ui_update(void)
     // Обновление прошивки
     if (st.ota_running) {
         lv_obj_remove_flag(s_ota_layer, LV_OBJ_FLAG_HIDDEN);
-        snprintf(buf, sizeof(buf), "Обновление прошивки… %d%%", st.ota_percent);
+        snprintf(buf, sizeof(buf), "Updating firmware… %d%%", st.ota_percent);
         lv_label_set_text(l_ota, buf);
         lv_bar_set_value(s_ota_bar, st.ota_percent, LV_ANIM_OFF);
         lv_display_trigger_activity(NULL);

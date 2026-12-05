@@ -35,16 +35,16 @@ static int  s_low_count = 0;
 static const char *reason_text(esp_reset_reason_t r)
 {
     switch (r) {
-    case ESP_RST_POWERON:   return "включение питания";
-    case ESP_RST_SW:        return "перезагрузка программой";
-    case ESP_RST_PANIC:     return "СБОЙ: ошибка программы";
-    case ESP_RST_INT_WDT:   return "СБОЙ: зависание (прерывания)";
-    case ESP_RST_TASK_WDT:  return "СБОЙ: зависание (сторожевой таймер)";
-    case ESP_RST_WDT:       return "СБОЙ: зависание (аппаратный сторож)";
-    case ESP_RST_BROWNOUT:  return "СБОЙ: просело питание";
-    case ESP_RST_DEEPSLEEP: return "выход из сна";
-    case ESP_RST_EXT:       return "кнопка сброса";
-    default:                return "неизвестная причина";
+    case ESP_RST_POWERON:   return "power on";
+    case ESP_RST_SW:        return "software restart";
+    case ESP_RST_PANIC:     return "CRASH: software error";
+    case ESP_RST_INT_WDT:   return "CRASH: hang (interrupt watchdog)";
+    case ESP_RST_TASK_WDT:  return "CRASH: hang (task watchdog)";
+    case ESP_RST_WDT:       return "CRASH: hang (hardware watchdog)";
+    case ESP_RST_BROWNOUT:  return "CRASH: power dropped (brownout)";
+    case ESP_RST_DEEPSLEEP: return "wake from sleep";
+    case ESP_RST_EXT:       return "reset button";
+    default:                return "unknown reason";
     }
 }
 
@@ -67,7 +67,7 @@ void health_log(const char *fmt, ...)
         struct tm tm;
         if (clock_local(&tm)) fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d  ", tm.tm_year + 1900, tm.tm_mon + 1,
                                       tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
-        else fprintf(f, "(время не задано, %lu с)  ", (unsigned long)(app_millis() / 1000));
+        else fprintf(f, "(time not set, %lus)  ", (unsigned long)(app_millis() / 1000));
         va_list ap;
         va_start(ap, fmt);
         vfprintf(f, fmt, ap);
@@ -98,14 +98,14 @@ void health_init(void)
     }
     esp_reset_reason_t r = esp_reset_reason();
     if (r == ESP_RST_SW && s_planned_magic == PLANNED_MAGIC) {
-        snprintf(s_last, sizeof(s_last), "плановая: %s", s_planned);
+        snprintf(s_last, sizeof(s_last), "planned: %s", s_planned);
     } else {
         snprintf(s_last, sizeof(s_last), "%s", reason_text(r));
     }
     s_planned_magic = 0;
     multi_heap_info_t mi;
     heap_caps_get_info(&mi, MALLOC_CAP_INTERNAL);
-    health_log("Запуск. Причина: %s. Свободно памяти: %u КБ", s_last, (unsigned)(mi.total_free_bytes / 1024));
+    health_log("Start. Reason: %s. Free memory: %u KB", s_last, (unsigned)(mi.total_free_bytes / 1024));
 }
 
 const char *health_last_reset(void) { return s_last; }
@@ -149,14 +149,14 @@ void health_poll(bool screen_awake)
     size_t freeb = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
     size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
     if (freeb < HEAP_CRIT) {
-        health_log("Очень мало памяти (%u Б) — перезапуск", (unsigned)freeb);
-        planned_restart("мало памяти");
+        health_log("Memory critically low (%u B), restarting", (unsigned)freeb);
+        planned_restart("low memory");
     }
     if (freeb < HEAP_LOW || block < BLOCK_LOW) s_low_count++;
     else s_low_count = 0;
     if (s_low_count >= 3 && idle(screen_awake)) {        // полторы минуты подряд мало памяти
-        health_log("Мало памяти: свободно %u Б, кусок %u Б — перезапуск", (unsigned)freeb, (unsigned)block);
-        planned_restart("мало памяти");
+        health_log("Memory low: free %u B, largest block %u B, restarting", (unsigned)freeb, (unsigned)block);
+        planned_restart("low memory");
     }
 
     // Ночная перезагрузка: в заданное время (и в течение часа после, если кубик был занят)
@@ -165,8 +165,8 @@ void health_poll(bool screen_awake)
         int now = tm.tm_hour * 60 + tm.tm_min;
         int late = (now - s_night_min + 24 * 60) % (24 * 60);
         if (late < 60 && idle(screen_awake)) {
-            health_log("Ночная перезагрузка");
-            planned_restart("ночная");
+            health_log("Nightly restart");
+            planned_restart("nightly");
         }
     }
 }

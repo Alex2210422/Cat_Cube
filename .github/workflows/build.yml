@@ -46,7 +46,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Cat Cube 1.0.${{ github.run_number }}
+          name: CubiX 1.0.${{ github.run_number }}
           body: |
             **cat_cube.bin** — обновление по Wi-Fi: страница кубика → ⚙ Настройки → «Обновить прошивку».
             **cat_cube_full.bin** — первая прошивка через USB-кабель с компьютера (адрес 0x0), см. README.

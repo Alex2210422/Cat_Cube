@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cat Cube">
-<title>Cat Cube</title>
+<meta name="apple-mobile-web-app-title" content="CubiX">
+<title>CubiX</title>
 <style>
 :root {
   --bg: #f4f5f7; --card: #ffffff; --card2: #eef0f3; --text: #121721; --muted: #677083;
@@ -188,7 +188,7 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.8 7.2 12 11.7l8.2-4.5M12 11.7v9.6"/><g transform="matrix(0.85,-0.45,0.85,0.45,3.5,7)"><rect x="1.8" y="1.8" width="3.4" height="3.4" vector-effect="non-scaling-stroke" stroke-width="1.3"/><g fill="currentColor" stroke="none"><rect x="6.5" y="2.2" width="1.8" height="1.8"/><rect x="6.3" y="6.3" width="2.2" height="2.2"/><rect x="2.3" y="6.6" width="1.8" height="1.8"/></g></g><g transform="matrix(0.85,0.45,0,1,3.5,7)" fill="currentColor" stroke="none"><rect x="2" y="2.2" width="2.4" height="2.2"/><rect x="5.6" y="5" width="2.2" height="2"/><rect x="2.2" y="6.8" width="2" height="2"/></g><g transform="matrix(0.85,-0.45,0,1,12,11.5)" fill="currentColor" stroke="none"><rect x="2" y="1.8" width="2" height="2"/><rect x="5.8" y="4.4" width="2.4" height="2.2"/><rect x="2.4" y="6.6" width="2" height="2"/></g></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2.5h6.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
@@ -218,9 +218,8 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
   <!-- ГЛАВНАЯ -->
   <section id="home" class="hidden">
     <header>
-      <h1><span class="logo"><svg class="i"><use href="#i-cube"/></svg></span>Cat Cube</h1>
+      <h1><span class="logo"><svg class="i"><use href="#i-cube"/></svg></span>CubiX</h1>
       <button class="chip" id="themeBtn" aria-label="theme"><svg class="i"><use id="themeIco" href="#i-moon"/></svg></button>
-      <button class="chip" id="langBtn">RU</button>
       <button class="chip" id="setBtn" aria-label="settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </header>
     <div class="sub" id="devLine"></div>
@@ -247,7 +246,6 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
         <h4 data-t="clip"></h4>
         <textarea class="field clip" id="clipText" spellcheck="false"></textarea>
         <div class="seg"><button class="btn" id="clipSend" data-t="clipSend"></button><button class="btn ghost" id="clipCopy" data-t="clipCopy"></button></div>
-        <div class="note" data-t="clipNote"></div>
       </div>
       <div class="panel">
         <div class="rt"><span id="storName"></span><span id="storFree"></span></div>
@@ -358,6 +356,10 @@ textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font:
         <input type="file" id="otaIn" accept=".bin" class="hidden">
       </div>
       <div class="panel">
+        <h4>Language / Язык</h4>
+        <div class="seg" style="margin-top:0"><button class="btn" id="langEn">English</button><button class="btn" id="langRu">Русский</button></div>
+      </div>
+      <div class="panel">
         <h4 data-t="device"></h4>
         <div class="kv"><span data-t="battery"></span><span id="sBat"></span></div>
         <div class="kv"><span data-t="storage"></span><span id="sStor"></span></div>
@@ -397,7 +399,7 @@ var T = {
     dropHint: "Выберите файлы — они сразу загрузятся на кубик", pick: "Выбрать файлы",
     uploads: "Загрузки", queued: "в очереди", done: "готово", failed: "ошибка", cancelled: "отменено",
     upProg: "Загрузка {0} из {1} · {2}%", sNew: "Сначала новые", sOld: "Сначала старые", sName: "По имени", sSize: "По размеру",
-    search: "Поиск", empty: "Папка пуста", nothing: "Ничего не найдено", fAll: "Все", fImg: "Фото", fVideo: "Видео", fWord: "Word", fExcel: "Excel", fPdf: "PDF", fOther: "Другое", root: "Кубик",
+    search: "Поиск", empty: "Папка пуста", nothing: "Ничего не найдено", fAll: "Все", fImg: "Фото", fVideo: "Видео", fWord: "Word", fExcel: "Excel", fPdf: "PDF", fOther: "Другое", root: "CubiX",
     open: "Открыть", download: "Скачать", rename: "Переименовать", del: "Удалить", cancel: "Отмена",
     newDir: "Название новой папки:", newName: "Новое имя:", confirmDel: "Удалить «{0}»?", confirmDelN: "Удалить выбранное ({0})?",
     deleted: "Удалено", renamed: "Переименовано", created: "Папка создана", uploadedN: "Загружено файлов: {0}",
@@ -418,7 +420,6 @@ var T = {
     usbRefresh: "Обновить", usbCubeT: "Файлы у кубика", usbCubeX: "Компьютер подключён, но сейчас не видит файлы.", usbGive: "Отдать компьютеру",
     usbConfirm: "Сменить режим USB? Кубик перезапустится.", usbBusy: "Файлы сейчас у компьютера — нажмите «Обновить» на главной",
     clip: "Буфер обмена", clipSend: "Отправить", clipCopy: "Скопировать", clipSent: "Текст сохранён на кубике", clipCopied: "Скопировано",
-    clipNote: "Текст сохраняется на кубике в файл «Буфер обмена.txt» и каждый раз заменяется. Его можно открыть и с компьютера.",
     night: "Ночная перезагрузка", on: "Включена", off: "Выключена", nightAt: "Время", nightSaved: "Сохранено",
     nightNote: "Раз в сутки кубик тихо перезапускается, чтобы работать стабильно. Только когда он не занят: никто не загружает файлы, USB не у компьютера, экран погас. Если в это время занят — попробует в течение часа.",
     lastReset: "Последний перезапуск",
@@ -432,45 +433,44 @@ var T = {
   en: {
     send: "Send", sendSub: "Files & photos", browse: "Browse", browseSub: "All files",
     home: "Home", justGot: "Just received", allFiles: "All files →",
-    dropHint: "Pick files — they upload straight to the cube", pick: "Choose files",
+    dropHint: "Pick files — they upload straight to CubiX", pick: "Choose files",
     uploads: "Uploads", queued: "queued", done: "done", failed: "failed", cancelled: "cancelled",
     upProg: "Uploading {0} of {1} · {2}%", sNew: "Newest first", sOld: "Oldest first", sName: "By name", sSize: "By size",
-    search: "Search", empty: "Folder is empty", nothing: "Nothing found", fAll: "All", fImg: "Photos", fVideo: "Video", fWord: "Word", fExcel: "Excel", fPdf: "PDF", fOther: "Other", root: "Cube",
+    search: "Search", empty: "Folder is empty", nothing: "Nothing found", fAll: "All", fImg: "Photos", fVideo: "Video", fWord: "Word", fExcel: "Excel", fPdf: "PDF", fOther: "Other", root: "CubiX",
     open: "Open", download: "Download", rename: "Rename", del: "Delete", cancel: "Cancel",
     newDir: "New folder name:", newName: "New name:", confirmDel: "Delete “{0}”?", confirmDelN: "Delete selected ({0})?",
     deleted: "Deleted", renamed: "Renamed", created: "Folder created", uploadedN: "Files uploaded: {0}",
-    error: "Error: {0}", offline: "Can't reach the cube", selected: "Selected: {0}", all: "All",
+    error: "Error: {0}", offline: "Can't reach CubiX", selected: "Selected: {0}", all: "All",
     agoNow: "just now", agoS: "{0} s ago", agoM: "{0} min ago",
-    sd: "microSD card", flash: "Cube memory", free: "{0} free of {1}",
-    settings: "Settings", setupTitle: "Wi-Fi setup", setupHint: "Pick a Wi-Fi network and enter its password. The cube will join it and this temporary network will turn off in a minute. The new address appears on the cube screen.",
+    sd: "microSD card", flash: "Internal memory", free: "{0} free of {1}",
+    settings: "Settings", setupTitle: "Wi-Fi setup", setupHint: "Pick a Wi-Fi network and enter its password. CubiX will join it and this temporary network will turn off in a minute. The new address appears on CubiX screen.",
     network: "Network", address: "Address", scan: "Find networks", scanning: "Scanning…", connect: "Connect",
     ssid: "Network name", pass: "Password (if any)", manual: "Enter network name manually", forget: "Forget network",
-    confirmForget: "Forget the network? The cube will start its own setup hotspot.",
-    joinNote: "If this page stops responding, join the same Wi-Fi network on your phone and open the address shown on the cube.",
+    confirmForget: "Forget the network? CubiX will start its own setup hotspot.",
+    joinNote: "If this page stops responding, join the same Wi-Fi network on your phone and open the address shown on CubiX.",
     joining: "Connecting to “{0}”…", notConnected: "not connected", setupMode: "hotspot {0}",
-    fw: "Firmware", version: "Version", fwPick: "Update firmware (.bin)", fwNote: "Use cat_cube.bin from the GitHub Releases page. If the new version fails to start, the cube rolls back by itself.",
-    fwUp: "Uploading firmware… {0}%", fwDone: "Done! The cube is restarting…", fwConfirm: "Install firmware “{0}”?",
+    fw: "Firmware", version: "Version", fwPick: "Update firmware (.bin)", fwNote: "Use cat_cube.bin from the GitHub Releases page. If the new version fails to start, CubiX rolls back by itself.",
+    fwUp: "Uploading firmware… {0}%", fwDone: "Done! CubiX is restarting…", fwConfirm: "Install firmware “{0}”?",
     usbFlash: "Flash drive", usbCharge: "Charge only",
-    usbNote: "Flash drive: plugged into a computer, the cube shows up as a normal USB drive and the files belong to the computer meanwhile. Charge only: the computer does not see the cube and this page always works. The cube restarts after a change. USB is slower than Wi-Fi, so big files are easier over Wi-Fi.",
-    usbPcT: "The cube is connected to a computer as a USB drive", usbPcX: "The files are with the computer now and not available here. Press Refresh only after copying on the computer has finished.",
-    usbRefresh: "Refresh", usbCubeT: "Files are with the cube", usbCubeX: "A computer is connected but cannot see the files now.", usbGive: "Give back to the computer",
-    usbConfirm: "Change USB mode? The cube will restart.", usbBusy: "The files are with the computer, press Refresh on the home screen",
-    clip: "Clipboard", clipSend: "Send", clipCopy: "Copy", clipSent: "Text saved on the cube", clipCopied: "Copied",
-    clipNote: "The text is saved on the cube as «Буфер обмена.txt» and replaced every time. It can be opened from a computer too.",
+    usbNote: "Flash drive: plugged into a computer, CubiX shows up as a normal USB drive and the files belong to the computer meanwhile. Charge only: the computer does not see CubiX and this page always works. CubiX restarts after a change. USB is slower than Wi-Fi, so big files are easier over Wi-Fi.",
+    usbPcT: "CubiX is connected to a computer as a USB drive", usbPcX: "The files are with the computer now and not available here. Press Refresh only after copying on the computer has finished.",
+    usbRefresh: "Refresh", usbCubeT: "Files are with CubiX", usbCubeX: "A computer is connected but cannot see the files now.", usbGive: "Give back to the computer",
+    usbConfirm: "Change USB mode? CubiX will restart.", usbBusy: "The files are with the computer, press Refresh on the home screen",
+    clip: "Clipboard", clipSend: "Send", clipCopy: "Copy", clipSent: "Text saved on CubiX", clipCopied: "Copied",
     night: "Nightly restart", on: "On", off: "Off", nightAt: "Time", nightSaved: "Saved",
-    nightNote: "Once a day the cube quietly restarts to stay stable. Only when idle: no uploads, USB not with a computer, screen off. If busy, it retries within an hour.",
+    nightNote: "Once a day CubiX quietly restarts to stay stable. Only when idle: no uploads, USB not with a computer, screen off. If busy, it retries within an hour.",
     lastReset: "Last restart",
-    clock: "Clock", cubeTime: "Cube time", phoneTime: "Take time from this phone", tz: "Time zone", timeSet: "Cube time updated", notSet: "not set",
-    timeNote: "If the cube has no time yet, it takes it from your phone when you open this page. On a network with internet the cube syncs time itself.",
-    device: "Device", battery: "Battery", storage: "Storage", uptime: "Uptime", reboot: "Restart the cube",
-    confirmReboot: "Restart the cube?", rebooting: "Restarting…", noBatt: "none (USB power)", charging: "charging",
+    clock: "Clock", cubeTime: "CubiX time", phoneTime: "Take time from this phone", tz: "Time zone", timeSet: "CubiX time updated", notSet: "not set",
+    timeNote: "If CubiX has no time yet, it takes it from your phone when you open this page. On a network with internet CubiX syncs time itself.",
+    device: "Device", battery: "Battery", storage: "Storage", uptime: "Uptime", reboot: "Restart CubiX",
+    confirmReboot: "Restart CubiX?", rebooting: "Restarting…", noBatt: "none (USB power)", charging: "charging",
     days: "d", hours: "h", mins: "min",
-    demo: "Demo mode: a preview of the page without the cube. Files are not sent anywhere."
+    demo: "Demo mode: a preview of the page without CubiX. Files are not sent anywhere."
   }
 };
 
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-var lang = store("cc_lang") === "en" ? "en" : "ru";
+var lang = store("cc_lang") === "ru" ? "ru" : "en";
 var $ = function (id) { return document.getElementById(id); };
 document.addEventListener("touchstart", function () {}, { passive: true });
 
@@ -580,11 +580,11 @@ if (demo) (function () {
   // Демо: файлы живут в памяти браузера, сеть и прошивка имитируются
   var now = function () { return Math.floor(Date.now() / 1000); };
   var fs = { "": [
-      { n: "Документы", d: true, s: 0, t: now() - 86400 },
-      { n: "Таблица.xlsx", d: false, s: 48213, t: now() - 7200 },
-      { n: "Отчёт.pdf", d: false, s: 312480, t: now() - 3600 },
+      { n: "Documents", d: true, s: 0, t: now() - 86400 },
+      { n: "Table.xlsx", d: false, s: 48213, t: now() - 7200 },
+      { n: "Report.pdf", d: false, s: 312480, t: now() - 3600 },
       { n: "image.jpg", d: false, s: 2480112, t: now() - 600 }
-    ], "Документы": [ { n: "План.docx", d: false, s: 120443, t: now() - 90000 } ] };
+    ], "Documents": [ { n: "Plan.docx", d: false, s: 120443, t: now() - 90000 } ] };
   var blobs = {}, recent = [], wifi = { mode: "sta", ssid: "HomeWiFi", ip: "192.168.1.57" }, boot = Date.now();
   function find(p) { var i = p.lastIndexOf("/"), dir = i < 0 ? "" : p.slice(0, i), n = p.slice(i + 1), a = fs[dir] || [];
     for (var k = 0; k < a.length; k++) if (a[k].n === n) return { dir: dir, arr: a, idx: k, it: a[k] }; return null; }
@@ -593,12 +593,12 @@ if (demo) (function () {
     var used = 0; Object.keys(fs).forEach(function (k) { fs[k].forEach(function (x) { used += x.s; }); });
     var rec = recent.filter(function (r) { return (Date.now() - r.at) / 1000 < 180; }).reverse()
       .map(function (r) { return { path: r.path, size: r.size, age: Math.floor((Date.now() - r.at) / 1000) }; });
-    return wait(120, { name: "Cat Cube", ver: "demo", mode: wifi.mode, ssid: wifi.ssid, ip: wifi.ip, ap: "CatCube-1A2B", rssi: -58,
-      uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz, usb: dusb, night: dnight, lastReset: "плановая: ночная",
+    return wait(120, { name: "CubiX", ver: "demo", mode: wifi.mode, ssid: wifi.ssid, ip: wifi.ip, ap: "CubiX-1A2B", rssi: -58,
+      uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz, usb: dusb, night: dnight, lastReset: "planned: nightly",
       batt: { ok: true, present: true, pct: 76, mv: 3940, chg: false, usb: false },
       storage: { ok: true, sd: true, total: 31914983424, free: 31914983424 - 2147483648 - used }, recent: rec, recentKeep: 180 });
   };
-  var dclip = "Пример текста из буфера обмена", dnight = { on: true, min: 240 };
+  var dclip = "Sample clipboard text", dnight = { on: true, min: 240 };
   api.clipGet = function () { return wait(100, dclip); };
   api.clipSet = function (t) { dclip = t; return wait(150, { ok: true }); };
   api.night = function (on, min) { dnight = { on: on, min: min }; return wait(150, { ok: true }); };
@@ -710,7 +710,7 @@ $("setBtn").onclick = function () { show("settings"); };
 
 function applyLang() {
   document.documentElement.lang = lang;
-  $("langBtn").textContent = lang.toUpperCase();
+  $("langEn").classList.toggle("ghost", lang !== "en"); $("langRu").classList.toggle("ghost", lang !== "ru");
   document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t(el.getAttribute("data-t")); });
   if (TZS) fillTz();
   $("search").placeholder = t("search");
@@ -720,7 +720,9 @@ function applyLang() {
   if (screen === "browse") renderList();
   if (screen === "settings") renderSettings();
 }
-$("langBtn").onclick = function () { lang = lang === "ru" ? "en" : "ru"; store("cc_lang", lang); applyLang(); };
+function setLang(l) { lang = l; store("cc_lang", l); applyLang(); }
+$("langEn").onclick = function () { setLang("en"); };
+$("langRu").onclick = function () { setLang("ru"); };
 
 /* ---------- состояние кубика ---------- */
 var st = null, offline = false;
