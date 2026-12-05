@@ -24,7 +24,7 @@
 #include "storage.h"
 #include "wifi_mgr.h"
 #include "clock.h"
-#include "sys.h"
+#include "health.h"
 
 static const char *TAG = "web";
 static const char *usb_state_name(usb_state_t s);
@@ -205,9 +205,9 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddBoolToObject(r, "timeOk", clock_local(&lt));
     cJSON_AddNumberToObject(r, "time", (double)time(NULL));
     cJSON_AddNumberToObject(r, "tz", clock_tz_min());
-    cJSON_AddStringToObject(r, "lastReset", sys_last_reset());
+    cJSON_AddStringToObject(r, "lastReset", health_last_reset());
     bool non; int nmin;
-    sys_night_get(&non, &nmin);
+    health_night_get(&non, &nmin);
     cJSON *nr = cJSON_AddObjectToObject(r, "night");
     cJSON_AddBoolToObject(nr, "on", non);
     cJSON_AddNumberToObject(nr, "min", nmin);
@@ -667,10 +667,10 @@ static esp_err_t h_night(httpd_req_t *req)
 {
     char v[12];
     bool on; int min;
-    sys_night_get(&on, &min);
+    health_night_get(&on, &min);
     if (get_param(req, "on", v, sizeof(v))) on = atoi(v) != 0;
     if (get_param(req, "min", v, sizeof(v))) min = atoi(v);
-    sys_night_set(on, min);
+    health_night_set(on, min);
     return send_ok(req);
 }
 

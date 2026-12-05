@@ -1,4 +1,4 @@
-#include "sys.h"
+#include "health.h"
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -48,7 +48,7 @@ static const char *reason_text(esp_reset_reason_t r)
     }
 }
 
-void sys_log(const char *fmt, ...)
+void health_log(const char *fmt, ...)
 {
     if (!storage_acquire()) return;          // память у компьютера — журнал не пишем
     const char *root = storage_root();
@@ -86,7 +86,7 @@ static void planned_restart(const char *why)
     esp_restart();
 }
 
-void sys_init(void)
+void health_init(void)
 {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
@@ -105,18 +105,18 @@ void sys_init(void)
     s_planned_magic = 0;
     multi_heap_info_t mi;
     heap_caps_get_info(&mi, MALLOC_CAP_INTERNAL);
-    sys_log("Запуск. Причина: %s. Свободно памяти: %u КБ", s_last, (unsigned)(mi.total_free_bytes / 1024));
+    health_log("Запуск. Причина: %s. Свободно памяти: %u КБ", s_last, (unsigned)(mi.total_free_bytes / 1024));
 }
 
-const char *sys_last_reset(void) { return s_last; }
+const char *health_last_reset(void) { return s_last; }
 
-void sys_night_get(bool *on, int *minute)
+void health_night_get(bool *on, int *minute)
 {
     *on = s_night_on;
     *minute = s_night_min;
 }
 
-void sys_night_set(bool on, int minute)
+void health_night_set(bool on, int minute)
 {
     if (minute < 0 || minute >= 24 * 60) minute = s_night_min;
     s_night_on = on;
@@ -139,7 +139,7 @@ static bool idle(bool screen_awake)
     return !screen_awake && !st.ota_running && storage_busy() == 0 && u != USB_PC && u != USB_CUBE;
 }
 
-void sys_poll(bool screen_awake)
+void health_poll(bool screen_awake)
 {
     static uint32_t n = 0;
     n++;
@@ -149,13 +149,13 @@ void sys_poll(bool screen_awake)
     size_t freeb = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
     size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
     if (freeb < HEAP_CRIT) {
-        sys_log("Очень мало памяти (%u Б) — перезапуск", (unsigned)freeb);
+        health_log("Очень мало памяти (%u Б) — перезапуск", (unsigned)freeb);
         planned_restart("мало памяти");
     }
     if (freeb < HEAP_LOW || block < BLOCK_LOW) s_low_count++;
     else s_low_count = 0;
     if (s_low_count >= 3 && idle(screen_awake)) {        // полторы минуты подряд мало памяти
-        sys_log("Мало памяти: свободно %u Б, кусок %u Б — перезапуск", (unsigned)freeb, (unsigned)block);
+        health_log("Мало памяти: свободно %u Б, кусок %u Б — перезапуск", (unsigned)freeb, (unsigned)block);
         planned_restart("мало памяти");
     }
 
@@ -165,7 +165,7 @@ void sys_poll(bool screen_awake)
         int now = tm.tm_hour * 60 + tm.tm_min;
         int late = (now - s_night_min + 24 * 60) % (24 * 60);
         if (late < 60 && idle(screen_awake)) {
-            sys_log("Ночная перезагрузка");
+            health_log("Ночная перезагрузка");
             planned_restart("ночная");
         }
     }

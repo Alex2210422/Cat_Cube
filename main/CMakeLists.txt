@@ -5,7 +5,7 @@ idf_component_register(
         "app_main.c"
         "app_state.c"
         "clock.c"
-        "sys.c"
+        "health.c"
         "pmu.cpp"
         "buttons.c"
         "wifi_mgr.c"

@@ -1,0 +1,20 @@
+// Надёжность кубика: журнал сбоев на карте, контроль памяти, ночная перезагрузка.
+#pragma once
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void health_init(void);                       // после storage_init(): записать в журнал причину прошлого перезапуска
+void health_log(const char *fmt, ...);        // строка в журнал .cube/log.txt (с местным временем)
+void health_poll(bool screen_awake);          // из главного цикла, раз в 0.5 с
+const char *health_last_reset(void);          // причина последнего перезапуска (для страницы)
+
+// Ночная перезагрузка: включена ли и во сколько (минуты от полуночи, местное время)
+void health_night_get(bool *on, int *minute);
+void health_night_set(bool on, int minute);
+
+#ifdef __cplusplus
+}
+#endif
