@@ -24,6 +24,7 @@
 #include "storage.h"
 #include "wifi_mgr.h"
 #include "clock.h"
+#include "sys.h"
 
 static const char *TAG = "web";
 static const char *usb_state_name(usb_state_t s);
@@ -204,6 +205,12 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddBoolToObject(r, "timeOk", clock_local(&lt));
     cJSON_AddNumberToObject(r, "time", (double)time(NULL));
     cJSON_AddNumberToObject(r, "tz", clock_tz_min());
+    cJSON_AddStringToObject(r, "lastReset", sys_last_reset());
+    bool non; int nmin;
+    sys_night_get(&non, &nmin);
+    cJSON *nr = cJSON_AddObjectToObject(r, "night");
+    cJSON_AddBoolToObject(nr, "on", non);
+    cJSON_AddNumberToObject(nr, "min", nmin);
     cJSON *b = cJSON_AddObjectToObject(r, "batt");
     cJSON_AddBoolToObject(b, "ok", st.pmu_ok);
     cJSON_AddBoolToObject(b, "present", st.batt_present);
@@ -655,6 +662,67 @@ static esp_err_t h_usb_refresh(httpd_req_t *req)
     return send_json(req, r);
 }
 
+// POST /api/night?on=0|1&min=<минуты от полуночи> — ночная перезагрузка
+static esp_err_t h_night(httpd_req_t *req)
+{
+    char v[12];
+    bool on; int min;
+    sys_night_get(&on, &min);
+    if (get_param(req, "on", v, sizeof(v))) on = atoi(v) != 0;
+    if (get_param(req, "min", v, sizeof(v))) min = atoi(v);
+    sys_night_set(on, min);
+    return send_ok(req);
+}
+
+/* ------------------------------------------------------------------ буфер обмена */
+
+#define CLIP_NAME "Буфер обмена.txt"
+#define CLIP_MAX  (64 * 1024)
+
+// GET /api/clip — текст из файла «Буфер обмена.txt» (его можно поменять и с компьютера)
+static esp_err_t h_clip_get(httpd_req_t *req)
+{
+    char path[PATH_MAX_LEN];
+    if (!full_path(CLIP_NAME, path, sizeof(path))) return send_err(req, "400 Bad Request", "bad path");
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    FILE *f = fopen(path, "rb");
+    if (!f) return httpd_resp_sendstr(req, "");
+    char *buf = malloc(CLIP_MAX);
+    size_t n = buf ? fread(buf, 1, CLIP_MAX, f) : 0;
+    fclose(f);
+    if (!buf) return httpd_resp_send_500(req);
+    esp_err_t r = httpd_resp_send(req, buf, n);
+    free(buf);
+    return r;
+}
+
+// POST /api/clip — тело запроса (UTF-8) целиком перезаписывает «Буфер обмена.txt»
+static esp_err_t h_clip_set(httpd_req_t *req)
+{
+    if (req->content_len > CLIP_MAX) return send_err(req, "413 Payload Too Large", "too big");
+    char path[PATH_MAX_LEN], tmp[PATH_MAX_LEN];
+    if (!full_path(CLIP_NAME, path, sizeof(path))) return send_err(req, "400 Bad Request", "bad path");
+    snprintf(tmp, sizeof(tmp), "%s/.clip.part", storage_root());
+    char *buf = malloc(req->content_len + 1);
+    if (!buf) return httpd_resp_send_500(req);
+    size_t got = 0;
+    while (got < req->content_len) {
+        int r = httpd_req_recv(req, buf + got, req->content_len - got);
+        if (r == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (r <= 0) { free(buf); return ESP_FAIL; }
+        got += r;
+    }
+    FILE *f = fopen(tmp, "wb");
+    bool ok = f && fwrite(buf, 1, got, f) == got;
+    if (f) fclose(f);
+    free(buf);
+    // пишем во временный файл и подменяем — так при сбое старый текст не пропадёт
+    if (ok) { remove(path); ok = rename(tmp, path) == 0; }
+    if (!ok) { remove(tmp); return send_err(req, "500 Internal Server Error", "write"); }
+    return send_ok(req);
+}
+
 // Файловые запросы работают, только пока память у кубика
 typedef esp_err_t (*handler_fn)(httpd_req_t *req);
 static esp_err_t guarded(httpd_req_t *req, handler_fn fn)
@@ -670,6 +738,8 @@ static esp_err_t g_upload(httpd_req_t *req) { return guarded(req, h_upload); }
 static esp_err_t g_delete(httpd_req_t *req) { return guarded(req, h_delete); }
 static esp_err_t g_rename(httpd_req_t *req) { return guarded(req, h_rename); }
 static esp_err_t g_mkdir(httpd_req_t *req)  { return guarded(req, h_mkdir); }
+static esp_err_t g_clip_get(httpd_req_t *req) { return guarded(req, h_clip_get); }
+static esp_err_t g_clip_set(httpd_req_t *req) { return guarded(req, h_clip_set); }
 
 /* ------------------------------------------------------------------ портал */
 
@@ -696,7 +766,7 @@ esp_err_t web_server_start(void)
 {
     s_recent_lock = xSemaphoreCreateMutex();
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 20;
+    cfg.max_uri_handlers = 28;
     cfg.stack_size = 10240;
     cfg.max_open_sockets = 10;
     cfg.lru_purge_enable = true;
@@ -720,6 +790,9 @@ esp_err_t web_server_start(void)
         { .uri = "/api/wifi",        .method = HTTP_POST, .handler = h_wifi_set },
         { .uri = "/api/wifi/forget", .method = HTTP_POST, .handler = h_wifi_forget },
         { .uri = "/api/ota",         .method = HTTP_POST, .handler = h_ota },
+        { .uri = "/api/night",       .method = HTTP_POST, .handler = h_night },
+        { .uri = "/api/clip",        .method = HTTP_GET,  .handler = g_clip_get },
+        { .uri = "/api/clip",        .method = HTTP_POST, .handler = g_clip_set },
         { .uri = "/api/time",        .method = HTTP_POST, .handler = h_time },
         { .uri = "/api/usb",         .method = HTTP_POST, .handler = h_usb_mode },
         { .uri = "/api/usb/refresh", .method = HTTP_POST, .handler = h_usb_refresh },

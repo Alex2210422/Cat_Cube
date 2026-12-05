@@ -21,6 +21,7 @@ void storage_update_usage(void);
 // Доступ к файлам для веб-сервера: acquire() == false — память у компьютера
 bool storage_acquire(void);
 void storage_release(void);
+int storage_busy(void);                      // сколько запросов сейчас работают с файлами
 
 bool storage_usb_flash_mode(void);           // настройка: true = флешка, false = только зарядка
 esp_err_t storage_set_usb_flash_mode(bool on); // сохраняет; действует после перезагрузки

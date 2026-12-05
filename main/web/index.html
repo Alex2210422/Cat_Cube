@@ -159,6 +159,8 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
 .usb .btn { margin-top: 10px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .seg .btn { padding: 0 10px; font-size: 16px; }
+.panel h4 { margin: 0 0 8px; }
+textarea.field.clip { height: 120px; padding: 10px 12px; resize: vertical; font: inherit; line-height: 1.35; display: block; }
 
 /* нижние панели, меню, уведомления */
 .dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom));
@@ -240,6 +242,12 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
         <div class="head"><b><i></i><span data-t="justGot"></span></b><button id="recentAll" data-t="allFiles"></button></div>
         <div class="timer"><i id="recentBar"></i></div>
         <div class="card" id="recentList"></div>
+      </div>
+      <div class="panel">
+        <h4 data-t="clip"></h4>
+        <textarea class="field clip" id="clipText" spellcheck="false"></textarea>
+        <div class="seg"><button class="btn" id="clipSend" data-t="clipSend"></button><button class="btn ghost" id="clipCopy" data-t="clipCopy"></button></div>
+        <div class="note" data-t="clipNote"></div>
       </div>
       <div class="panel">
         <div class="rt"><span id="storName"></span><span id="storFree"></span></div>
@@ -334,6 +342,12 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
         <div class="note" data-t="usbNote"></div>
       </div>
       <div class="panel">
+        <h4 data-t="night"></h4>
+        <div class="seg" style="margin-top:0"><button class="btn" id="nrOn" data-t="on"></button><button class="btn" id="nrOff" data-t="off"></button></div>
+        <div class="kv" style="margin-top:10px"><span data-t="nightAt"></span><input class="field" type="time" id="nrTime" style="width:130px;height:40px"></div>
+        <div class="note" data-t="nightNote"></div>
+      </div>
+      <div class="panel">
         <h4 data-t="fw"></h4>
         <div class="kv"><span data-t="version"></span><span id="sVer"></span></div>
         <div class="stack">
@@ -348,6 +362,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: va
         <div class="kv"><span data-t="battery"></span><span id="sBat"></span></div>
         <div class="kv"><span data-t="storage"></span><span id="sStor"></span></div>
         <div class="kv"><span data-t="uptime"></span><span id="sUp"></span></div>
+        <div class="kv"><span data-t="lastReset"></span><span id="sReset" style="text-align:right"></span></div>
         <div class="stack"><button class="btn ghost wide" id="rebootBtn" data-t="reboot"></button></div>
       </div>
       <div class="credit">by Oleksandr Shytikov · Hello from Moldova 🇲🇩</div>
@@ -402,6 +417,11 @@ var T = {
     usbPcT: "Кубик подключён к компьютеру как флешка", usbPcX: "Файлы сейчас у компьютера, здесь они недоступны. Нажимайте «Обновить» только когда копирование на компьютере закончено.",
     usbRefresh: "Обновить", usbCubeT: "Файлы у кубика", usbCubeX: "Компьютер подключён, но сейчас не видит файлы.", usbGive: "Отдать компьютеру",
     usbConfirm: "Сменить режим USB? Кубик перезапустится.", usbBusy: "Файлы сейчас у компьютера — нажмите «Обновить» на главной",
+    clip: "Буфер обмена", clipSend: "Отправить", clipCopy: "Скопировать", clipSent: "Текст сохранён на кубике", clipCopied: "Скопировано",
+    clipNote: "Текст сохраняется на кубике в файл «Буфер обмена.txt» и каждый раз заменяется. Его можно открыть и с компьютера.",
+    night: "Ночная перезагрузка", on: "Включена", off: "Выключена", nightAt: "Время", nightSaved: "Сохранено",
+    nightNote: "Раз в сутки кубик тихо перезапускается, чтобы работать стабильно. Только когда он не занят: никто не загружает файлы, USB не у компьютера, экран погас. Если в это время занят — попробует в течение часа.",
+    lastReset: "Последний перезапуск",
     clock: "Часы", cubeTime: "Время на кубике", phoneTime: "Взять время с телефона", tz: "Часовой пояс", timeSet: "Время на кубике обновлено", notSet: "не задано",
     timeNote: "Если время на кубике не задано, оно само берётся с телефона, когда вы открываете эту страницу. В сети с интернетом кубик сверяет время сам.",
     device: "Устройство", battery: "Батарея", storage: "Хранилище", uptime: "Работает", reboot: "Перезагрузить кубик",
@@ -435,6 +455,11 @@ var T = {
     usbPcT: "The cube is connected to a computer as a USB drive", usbPcX: "The files are with the computer now and not available here. Press Refresh only after copying on the computer has finished.",
     usbRefresh: "Refresh", usbCubeT: "Files are with the cube", usbCubeX: "A computer is connected but cannot see the files now.", usbGive: "Give back to the computer",
     usbConfirm: "Change USB mode? The cube will restart.", usbBusy: "The files are with the computer, press Refresh on the home screen",
+    clip: "Clipboard", clipSend: "Send", clipCopy: "Copy", clipSent: "Text saved on the cube", clipCopied: "Copied",
+    clipNote: "The text is saved on the cube as «Буфер обмена.txt» and replaced every time. It can be opened from a computer too.",
+    night: "Nightly restart", on: "On", off: "Off", nightAt: "Time", nightSaved: "Saved",
+    nightNote: "Once a day the cube quietly restarts to stay stable. Only when idle: no uploads, USB not with a computer, screen off. If busy, it retries within an hour.",
+    lastReset: "Last restart",
     clock: "Clock", cubeTime: "Cube time", phoneTime: "Take time from this phone", tz: "Time zone", timeSet: "Cube time updated", notSet: "not set",
     timeNote: "If the cube has no time yet, it takes it from your phone when you open this page. On a network with internet the cube syncs time itself.",
     device: "Device", battery: "Battery", storage: "Storage", uptime: "Uptime", reboot: "Restart the cube",
@@ -524,6 +549,9 @@ var api = {
   join: function (s, p) { return api.post("/api/wifi", "ssid=" + enc(s) + "&pass=" + enc(p), "application/x-www-form-urlencoded"); },
   forget: function () { return api.post("/api/wifi/forget"); },
   reboot: function () { return api.post("/api/reboot"); },
+  clipGet: function () { return fetch("/api/clip", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); },
+  clipSet: function (txt) { return api.post("/api/clip", txt, "text/plain; charset=utf-8"); },
+  night: function (on, min) { return api.post("/api/night?on=" + (on ? 1 : 0) + "&min=" + min); },
   usbMode: function (m) { return api.post("/api/usb?mode=" + m); },
   usbRefresh: function () { return api.post("/api/usb/refresh"); },
   time: function (epoch, tz) { return api.post("/api/time?" + (epoch ? "epoch=" + epoch + "&" : "") + "tz=" + tz); },
@@ -566,10 +594,14 @@ if (demo) (function () {
     var rec = recent.filter(function (r) { return (Date.now() - r.at) / 1000 < 180; }).reverse()
       .map(function (r) { return { path: r.path, size: r.size, age: Math.floor((Date.now() - r.at) / 1000) }; });
     return wait(120, { name: "Cat Cube", ver: "demo", mode: wifi.mode, ssid: wifi.ssid, ip: wifi.ip, ap: "CatCube-1A2B", rssi: -58,
-      uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz, usb: dusb,
+      uptime: Math.floor((Date.now() - boot) / 1000) + 5400, timeOk: dset, time: now(), tz: dtz, usb: dusb, night: dnight, lastReset: "плановая: ночная",
       batt: { ok: true, present: true, pct: 76, mv: 3940, chg: false, usb: false },
       storage: { ok: true, sd: true, total: 31914983424, free: 31914983424 - 2147483648 - used }, recent: rec, recentKeep: 180 });
   };
+  var dclip = "Пример текста из буфера обмена", dnight = { on: true, min: 240 };
+  api.clipGet = function () { return wait(100, dclip); };
+  api.clipSet = function (t) { dclip = t; return wait(150, { ok: true }); };
+  api.night = function (on, min) { dnight = { on: on, min: min }; return wait(150, { ok: true }); };
   api.list = function (p) {
     if (dusb.state === "pc") return wait(100).then(function () { throw new Error("503"); });
     if (!fs[p]) return Promise.reject(new Error("404"));
@@ -665,6 +697,7 @@ function show(name, noPush) {
   if (name !== "browse") endSelect();
   if (name === "browse") loadDir();
   if (name === "settings") renderSettings();
+  if (name === "home") loadClip();
   if (!noPush) try { history.pushState({ s: name, p: cwd }, ""); } catch (e) {}
   updateDock();
   window.scrollTo(0, 0);
@@ -937,6 +970,11 @@ function renderSettings() {
     $("sTime").textContent = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") + " · " + tzName(st.tz);
   } else $("sTime").textContent = t("notSet");
   if (document.activeElement !== $("tzSel")) $("tzSel").value = String(st.tz);
+  $("sReset").textContent = st.lastReset || "—";
+  var nr = st.night || { on: true, min: 240 };
+  $("nrOn").className = "btn" + (nr.on ? "" : " ghost");
+  $("nrOff").className = "btn" + (nr.on ? " ghost" : "");
+  if (document.activeElement !== $("nrTime")) $("nrTime").value = String(Math.floor(nr.min / 60)).padStart(2, "0") + ":" + String(nr.min % 60).padStart(2, "0");
 }
 /* ---------- часы ---------- */
 var TZS = [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840];
@@ -964,6 +1002,35 @@ function setUsb(flash) {
 }
 $("usbFlash").onclick = function () { setUsb(true); };
 $("usbCharge").onclick = function () { setUsb(false); };
+/* ---------- ночная перезагрузка ---------- */
+function saveNight(on) {
+  var v = ($("nrTime").value || "04:00").split(":"), min = (+v[0]) * 60 + (+v[1] || 0);
+  if (on === undefined) on = st && st.night ? st.night.on : true;
+  if (st) st.night = { on: on, min: min };
+  renderSettings();
+  api.night(on, min).then(function () { toast(t("nightSaved")); }).catch(function (e) { toast(t("error", e.message)); });
+}
+$("nrOn").onclick = function () { saveNight(true); };
+$("nrOff").onclick = function () { saveNight(false); };
+$("nrTime").onchange = function () { saveNight(); };
+/* ---------- буфер обмена ---------- */
+var clipLoaded = false;
+function loadClip() {
+  if (document.activeElement === $("clipText")) return;
+  api.clipGet().then(function (txt) { $("clipText").value = txt; clipLoaded = true; }).catch(function () {});
+}
+$("clipSend").onclick = function () {
+  var b = this; b.disabled = true;
+  api.clipSet($("clipText").value).then(function () { toast(t("clipSent")); })
+    .catch(function (e) { toast(e.message === "503" || e.message === "usb" ? t("usbBusy") : t("error", e.message)); })
+    .then(function () { b.disabled = false; });
+};
+$("clipCopy").onclick = function () {
+  var ta = $("clipText"), txt = ta.value;
+  function done() { toast(t("clipCopied")); }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+  function fallback() { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand("copy"); done(); } catch (e) {} }
+};
 $("timeBtn").onclick = function () { syncTime(false); };
 $("tzSel").onchange = function () { var v = +this.value; api.time(0, v).then(function () { toast(t("timeSet")); poll(); }).catch(function (e) { toast(t("error", e.message)); }); };
 $("scanBtn").onclick = function () {

@@ -167,6 +167,11 @@ bool storage_acquire(void)
     return ok;
 }
 
+int storage_busy(void)
+{
+    return s_busy;
+}
+
 void storage_release(void)
 {
     xSemaphoreTake(s_lock, portMAX_DELAY);

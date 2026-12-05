@@ -20,6 +20,7 @@
 #include "web_server.h"
 #include "ui.h"
 #include "clock.h"
+#include "sys.h"
 
 static const char *TAG = "main";
 static bool s_display_ok = false;
@@ -102,6 +103,7 @@ void app_main(void)
 
     buttons_start(on_button);
     storage_init();
+    sys_init();       // журнал: почему кубик перезапускался в прошлый раз
     wifi_mgr_start();
     web_server_start();
     xTaskCreate(confirm_firmware_task, "fw_confirm", 3072, NULL, 2, NULL);
@@ -114,10 +116,13 @@ void app_main(void)
         if (n % 10 == 0) pmu_poll();                 // раз в 5 с
         if (n % 60 == 30) storage_update_usage();    // раз в 30 с
         storage_poll();                              // USB-флешка: кому сейчас отдана память
+        bool awake = false;
         if (s_display_ok && LOCK()) {
             ui_update();
+            awake = ui_is_awake();
             UNLOCK();
         }
+        sys_poll(awake);                             // память и ночная перезагрузка
         esp_task_wdt_reset();
         n++;
         vTaskDelay(pdMS_TO_TICKS(500));
