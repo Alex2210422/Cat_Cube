@@ -30,7 +30,7 @@ static bool s_display_ok = false;
 
 static void on_button(btn_id_t id, btn_event_t ev)
 {
-    ESP_LOGI(TAG, "Кнопка %d %s", id, ev == BTN_LONG ? "долго" : "коротко");
+    ESP_LOGI(TAG, "Button %d %s", id, ev == BTN_LONG ? "long" : "short");
     if (!s_display_ok) return;
     LOCK();
     switch (id) {
@@ -67,7 +67,7 @@ static void confirm_firmware_task(void *arg)
     const esp_partition_t *running = esp_ota_get_running_partition();
     if (esp_ota_get_state_partition(running, &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY) {
         esp_ota_mark_app_valid_cancel_rollback();
-        ESP_LOGI(TAG, "Новая прошивка подтверждена");
+        ESP_LOGI(TAG, "New firmware confirmed");
     }
     vTaskDelete(NULL);
 }
@@ -75,7 +75,7 @@ static void confirm_firmware_task(void *arg)
 void app_main(void)
 {
     const esp_app_desc_t *d = esp_app_get_description();
-    ESP_LOGI(TAG, "CubiX, версия %s", d->version);
+    ESP_LOGI(TAG, "CubiX, version %s", d->version);
 
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -93,12 +93,12 @@ void app_main(void)
         ui_init();
         UNLOCK();
     } else {
-        ESP_LOGE(TAG, "Экран не запустился — работаем без него");
+        ESP_LOGE(TAG, "Display failed to start, running without it");
     }
 
     // Питание (AXP2101 на той же шине I2C, что и тач)
     bsp_i2c_init();
-    if (pmu_init() != ESP_OK) ESP_LOGE(TAG, "AXP2101 не найден");
+    if (pmu_init() != ESP_OK) ESP_LOGE(TAG, "AXP2101 not found");
     clock_init();     // время из микросхемы часов PCF85063 (та же шина I2C)
 
     buttons_start(on_button);

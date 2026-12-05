@@ -54,11 +54,11 @@ static void set_owner(bool usb)
     if (usb == s_on_usb || !s_msc) return;
     esp_err_t err = tinyusb_msc_set_storage_mount_point(s_msc, usb ? TINYUSB_MSC_STORAGE_MOUNT_USB : TINYUSB_MSC_STORAGE_MOUNT_APP);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Не удалось переключить память: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "Storage switch failed: %s", esp_err_to_name(err));
         return;
     }
     s_on_usb = usb;
-    ESP_LOGI(TAG, "%s", usb ? "Память отдана компьютеру" : "Память у кубика");
+    ESP_LOGI(TAG, "%s", usb ? "Storage given to computer" : "Storage with CubiX");
 }
 
 // Карта microSD (1 бит: CLK 2, CMD 1, D0 3 — как в BSP Waveshare). Только инициализация, без монтирования:
@@ -107,7 +107,7 @@ static esp_err_t init_storage(bool *sd)
             s_root = SD_MOUNT;
             return ESP_OK;
         }
-        ESP_LOGE(TAG, "Карта не читается (%s) — беру встроенную память", esp_err_to_name(err));
+        ESP_LOGE(TAG, "Card unreadable (%s), using internal memory", esp_err_to_name(err));
         s_msc = NULL;
     }
 
@@ -134,16 +134,16 @@ esp_err_t storage_init(void)
     bool sd = false;
     esp_err_t err = init_storage(&sd);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Не удалось подключить память: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "Storage mount failed: %s", esp_err_to_name(err));
         s_root = NULL;
         return err;
     }
     if (s_flash_mode) {
         // USB включаем только в режиме флешки; в режиме «только зарядка» компьютер кубик не видит
         tinyusb_config_t tcfg = TINYUSB_DEFAULT_CONFIG(usb_event);
-        if (tinyusb_driver_install(&tcfg) != ESP_OK) ESP_LOGE(TAG, "USB не запустился");
+        if (tinyusb_driver_install(&tcfg) != ESP_OK) ESP_LOGE(TAG, "USB failed to start");
     }
-    ESP_LOGI(TAG, "Файлы: %s, USB: %s", sd ? "карта microSD" : "встроенная память", s_flash_mode ? "флешка" : "только зарядка");
+    ESP_LOGI(TAG, "Files: %s, USB: %s", sd ? "microSD card" : "internal memory", s_flash_mode ? "flash drive" : "charge only");
     app_state_t *st = app_state_lock();
     st->storage_ok = true;
     st->storage_sd = sd;

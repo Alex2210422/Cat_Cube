@@ -411,7 +411,7 @@ static esp_err_t h_upload(httpd_req_t *req)
     fclose(f);
     if (fail) {
         unlink(tmp);
-        ESP_LOGW(TAG, "Загрузка прервана: %s", name);
+        ESP_LOGW(TAG, "Upload aborted: %s", name);
         return send_err(req, "500 Internal Server Error", "upload failed");
     }
     if (rename(tmp, dst) != 0) {
@@ -429,7 +429,7 @@ static esp_err_t h_upload(httpd_req_t *req)
     s->files_received++;
     app_state_unlock();
     storage_update_usage();
-    ESP_LOGI(TAG, "Получен файл %s (%u байт)", relfile, (unsigned)req->content_len);
+    ESP_LOGI(TAG, "Received file %s (%u bytes)", relfile, (unsigned)req->content_len);
 
     cJSON *res = cJSON_CreateObject();
     cJSON_AddBoolToObject(res, "ok", true);
@@ -597,7 +597,7 @@ static esp_err_t h_ota(httpd_req_t *req)
             if (nd->magic_word != ESP_APP_DESC_MAGIC_WORD || strncmp(nd->project_name, "cat_cube", sizeof(nd->project_name)) != 0) {
                 err = "not a CubiX firmware"; break;
             }
-            ESP_LOGI(TAG, "Обновление на версию %s", nd->version);
+            ESP_LOGI(TAG, "Updating to version %s", nd->version);
             if (esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) { err = "ota begin failed"; break; }
             begun = true;
         }
@@ -616,7 +616,7 @@ static esp_err_t h_ota(httpd_req_t *req)
         ota_progress(false, 0);
         return send_err(req, "400 Bad Request", err);
     }
-    ESP_LOGI(TAG, "Прошивка записана, перезагрузка");
+    ESP_LOGI(TAG, "Firmware written, restarting");
     send_ok(req);
     reboot_later(1500);
     return ESP_OK;
@@ -800,6 +800,6 @@ esp_err_t web_server_start(void)
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);
     httpd_register_err_handler(s_server, HTTPD_404_NOT_FOUND, h_not_found);
-    ESP_LOGI(TAG, "Веб-сервер запущен");
+    ESP_LOGI(TAG, "Web server started");
     return ESP_OK;
 }

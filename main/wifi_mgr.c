@@ -54,10 +54,10 @@ static void ap_enable(bool on)
     esp_wifi_set_mode(on ? WIFI_MODE_APSTA : WIFI_MODE_STA);
     if (on) {
         dns_captive_start();
-        ESP_LOGI(TAG, "Точка доступа включена");
+        ESP_LOGI(TAG, "Access point on");
     } else {
         dns_captive_stop();
-        ESP_LOGI(TAG, "Точка доступа выключена");
+        ESP_LOGI(TAG, "Access point off");
     }
 }
 
@@ -109,7 +109,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         bool was = s_connected;
         s_connected = false;
         if (was) {
-            ESP_LOGW(TAG, "Связь с сетью потеряна");
+            ESP_LOGW(TAG, "Network connection lost");
             s_connect_start_ms = app_millis();
         }
         if (!s_ap_on) {
@@ -127,7 +127,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         st->mode = NET_CONNECTED;
         snprintf(st->ip, sizeof(st->ip), IPSTR, IP2STR(&e->ip_info.ip));
         app_state_unlock();
-        ESP_LOGI(TAG, "Подключено, IP " IPSTR, IP2STR(&e->ip_info.ip));
+        ESP_LOGI(TAG, "Connected, IP " IPSTR, IP2STR(&e->ip_info.ip));
         if (!s_sntp_started) {
             s_sntp_started = true;
             esp_sntp_config_t c = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");

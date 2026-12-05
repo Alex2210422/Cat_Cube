@@ -26,7 +26,7 @@ static void rtc_write(time_t t)
                      bin2bcd(u.tm_sec), bin2bcd(u.tm_min), bin2bcd(u.tm_hour),
                      bin2bcd(u.tm_mday), (uint8_t)u.tm_wday, bin2bcd(u.tm_mon + 1),
                      bin2bcd(u.tm_year - 100) };
-    if (i2c_master_transmit(s_rtc, b, sizeof(b), 100) != ESP_OK) ESP_LOGW(TAG, "PCF85063: запись не удалась");
+    if (i2c_master_transmit(s_rtc, b, sizeof(b), 100) != ESP_OK) ESP_LOGW(TAG, "PCF85063: write failed");
 }
 
 static void rtc_read_to_system(void)
@@ -34,11 +34,11 @@ static void rtc_read_to_system(void)
     if (!s_rtc) return;
     uint8_t reg = 0x04, d[7];
     if (i2c_master_transmit_receive(s_rtc, &reg, 1, d, 7, 100) != ESP_OK) {
-        ESP_LOGW(TAG, "PCF85063 не отвечает");
+        ESP_LOGW(TAG, "PCF85063 not responding");
         return;
     }
     if (d[0] & 0x80) {          // флаг OS: часы останавливались (не было питания)
-        ESP_LOGW(TAG, "PCF85063: время сброшено, ждём телефон или интернет");
+        ESP_LOGW(TAG, "PCF85063: time lost, waiting for phone or internet");
         return;
     }
     struct tm u = { 0 };
@@ -54,7 +54,7 @@ static void rtc_read_to_system(void)
     if (t < VALID_FROM) return;
     struct timeval tv = { .tv_sec = t };
     settimeofday(&tv, NULL);
-    ESP_LOGI(TAG, "Время из PCF85063 восстановлено");
+    ESP_LOGI(TAG, "Time restored from PCF85063");
 }
 
 void clock_init(void)

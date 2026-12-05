@@ -80,7 +80,7 @@ void health_log(const char *fmt, ...)
 
 static void planned_restart(const char *why)
 {
-    ESP_LOGW(TAG, "Плановый перезапуск: %s", why);
+    ESP_LOGW(TAG, "Planned restart: %s", why);
     snprintf(s_planned, sizeof(s_planned), "%s", why);
     s_planned_magic = PLANNED_MAGIC;
     esp_restart();
